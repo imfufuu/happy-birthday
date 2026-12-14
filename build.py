@@ -168,6 +168,21 @@ anchor = '<link rel="preconnect" href="https://fonts.googleapis.com">'
 assert anchor in tpl
 tpl = tpl.replace(anchor, '<link rel="stylesheet" href="assets/fonts/fonts.css">\n' + anchor, 1)
 
+# ---------- 5b. Service Worker（音乐/字体只下一次）+ build 版本号 ----------
+import time as _time
+BUILD_ID = _time.strftime("%Y%m%d%H%M%S", _time.gmtime())
+sw_src = SRC / "sw.js"
+if sw_src.exists():
+    sw_out = ROOT / "sw.js"
+    font_files = sorted(p.name for p in (ASSETS / "fonts").glob("*.woff2"))
+    sw_js = sw_src.read_text(encoding="utf-8").replace("__BUILD__", BUILD_ID)
+    sw_js = sw_js.replace("/*__FONTS__*/ []", json.dumps(["assets/fonts/" + f for f in font_files]))
+    assert "__BUILD__" not in sw_js and "__FONTS__" not in sw_js
+    sw_out.write_text(sw_js, encoding="utf-8")
+    if '<meta name="build"' not in tpl:
+        assert '<meta name="theme-color"' in tpl
+        tpl = tpl.replace('<meta name="theme-color"', '<meta name="build" content="' + BUILD_ID + '">\n<meta name="theme-color"', 1)
+
 # ---------- 6. 扩展样式 → assets/app.css ----------
 (ASSETS / "app.css").write_text("/* ===== 扩展层：信 · 揉碎 · 音乐 ===== */\n" + extra_css, encoding="utf-8")
 assert "</style>" in tpl

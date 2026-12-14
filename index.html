@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>致涵盈 · 第 840 天</title>
 <meta name="description" content="认识涵盈的第 840 天。有些话平时难以开口，今天认真写给你。">
+<meta name="build" content="20261214151837">
 <meta name="theme-color" content="#0B0806">
 <meta property="og:title" content="致涵盈 · 生日快乐">
 <meta property="og:description" content="这封信写了 840 天。吹灭蜡烛，才看得清。">
@@ -226,14 +227,6 @@ body.cursor-on,body.cursor-on *{cursor:none}
 .scroll-cue .cue-line{width:1px;height:42px;background:linear-gradient(180deg,rgba(237,227,210,.5),transparent);animation:cue 2.6s var(--ease) infinite}
 .scroll-cue .mono{font-size:9px}
 @keyframes cue{0%{transform:scaleY(.2);transform-origin:top;opacity:0}40%{opacity:1}100%{transform:scaleY(1);opacity:0}}
-.skip{
-  position:absolute;right:clamp(18px,4vw,54px);bottom:clamp(22px,5vh,46px);
-  color:var(--ash);font-size:10px;letter-spacing:.2em;text-transform:uppercase;
-  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s var(--ease);z-index:4;
-}
-.skip.on{opacity:1;visibility:visible;pointer-events:auto}
-.skip:hover{color:var(--paper)}
-
 /* ============ shared scene ============ */
 .scene{position:relative;padding:clamp(72px,13vh,150px) clamp(20px,6vw,80px)}
 .plate{
@@ -438,8 +431,18 @@ body.cursor-on,body.cursor-on *{cursor:none}
 #embers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .outro-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
 .outro-candles{display:flex;align-items:flex-end;gap:clamp(30px,7vw,84px);height:clamp(160px,26vh,230px);margin-bottom:clamp(30px,6vh,56px)}
-.candle.mini{position:relative;right:auto;bottom:auto;width:44px;height:100%;cursor:default}
+.candle.mini{
+  position:relative;right:auto;bottom:auto;width:44px;height:100%;cursor:pointer;transform:none;
+  -webkit-appearance:none;appearance:none;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+.candle.mini:focus-visible{outline:1px solid rgba(233,169,76,.7);outline-offset:10px;border-radius:8px}
+.candle.mini .smoke{opacity:0}
+.candle.mini .wax{transition:box-shadow .5s var(--ease)}
+.candle.mini .flame-wrap{opacity:1;transition:opacity .45s var(--ease)}
 .candle.mini .wax{width:13px;height:58%;box-shadow:0 0 18px rgba(233,169,76,.12)}
+.candle.mini:hover .wax,.candle.mini:focus-visible .wax{box-shadow:0 0 24px rgba(233,169,76,.34)}
+.candle.mini:hover .flame,.candle.mini:focus-visible .flame{filter:brightness(1.08)}
 .candle.mini .wick{bottom:57.4%;height:9px}
 .candle.mini .flame-wrap{bottom:59%;width:15px;height:34px}
 .candle.mini .c-glow{width:240px;height:240px;bottom:59%}
@@ -451,6 +454,19 @@ body.cursor-on,body.cursor-on *{cursor:none}
 .outro-line .thin{font-weight:200;color:var(--paper-dim)}
 .outro-meta{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--paper-dim);letter-spacing:.3em;font-size:11px}
 .outro-meta .latin{letter-spacing:.16em;font-size:12px;color:var(--ash)}
+.outro-cue{
+  display:flex;align-items:center;justify-content:center;gap:12px;
+  margin:-8px 0 clamp(18px,3.4vh,30px);
+  font-family:"IBM Plex Mono",ui-monospace,monospace;
+  font-size:9.5px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--ash);line-height:1.9;text-align:center;
+  transition:color .5s var(--ease);
+}
+.outro-cue::before,.outro-cue::after{content:"";width:26px;height:1px;background:var(--rule);flex:none}
+.outro-cue b{font-weight:500;color:var(--amber);letter-spacing:.2em}
+.outro-cue.is-done{color:var(--paper-dim)}
+.outro-cue.is-done b{color:var(--glow)}
+html.reduce .outro-cue b{color:var(--paper-dim)}
 .relight{
   margin-top:clamp(30px,6vh,60px);
   display:inline-flex;align-items:center;gap:10px;
@@ -474,8 +490,7 @@ body.cursor-on,body.cursor-on *{cursor:none}
   transition:color .3s var(--ease);
 }
 .backtop:hover{color:var(--amber)}
-.skip svg,.backtop svg{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-left:4px;transition:transform .4s var(--ease)}
-.skip:hover svg{transform:translateX(4px)}
+.backtop svg{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-left:4px;transition:transform .4s var(--ease)}
 .backtop:hover svg{transform:translateY(-3px)}
 
 /* ============ reduced motion ============ */
@@ -496,6 +511,8 @@ html.reduce .letter-body p{clip-path:none}
 html.reduce .b-name{transform:none}
 html.reduce .progress{display:none}
 html.reduce .relight{display:none}
+html.reduce .candle.mini{pointer-events:none}
+html.reduce .candle.mini .flame-wrap{transform:none !important}
 
 /* ============ responsive ============ */
 html.no-hold .seam{height:200vh}
@@ -510,13 +527,14 @@ html.reduce.no-hold .seam{height:auto}
   .gn{font-size:clamp(3rem,20.5vw,7.4rem)}
   .gate-sub{max-width:82vw;margin-top:16px}
   .candle{right:50%;transform:translateX(50%);bottom:25%;height:32vh;width:110px}
+  .candle.mini{right:auto;bottom:auto;transform:none;width:36px;height:100%}
+  .outro-candles{gap:26px}
   .c-glow{width:80vw;height:80vw}
   .gate-note{right:auto;left:7vw;top:auto;bottom:6.5%;width:70vw}
   .gate-note p{font-size:12.5px;line-height:2.1}
   .gate-hint{left:7vw;bottom:auto;top:auto;bottom:calc(6.5% + 92px)}
   .gate-hint .txt{font-size:10px}
   .scroll-cue{bottom:18px}
-  .skip{right:7vw;bottom:18px}
   .plate{display:none}
   .baseline-row{flex-direction:column;gap:4vh}
   .b-rule{display:none}
@@ -526,7 +544,8 @@ html.reduce.no-hold .seam{height:auto}
   .seam-secret p{font-size:.86rem;letter-spacing:.1em;line-height:2.3}
   .js .press{height:190vh}
   .outro-line{font-size:clamp(2rem,9vw,3.6rem)}
-  .foot{font-size:8px;gap:12px}
+  .outro{padding-bottom:calc(10vh + 44px)}
+  .foot{font-size:8px;gap:12px;padding-right:118px}
   .backtop{display:none}
   .proof-foot{flex-direction:column;align-items:flex-start}
 }
@@ -738,30 +757,33 @@ html.reduce.no-hold .seam{height:auto}
     <canvas id="embers" aria-hidden="true"></canvas>
 
     <div class="outro-inner">
-      <div class="outro-candles" aria-hidden="true">
-        <div class="candle mini">
-          <span class="c-glow"></span>
-          <span class="flame-wrap"><span class="flame"><span class="core"></span></span></span>
-          <span class="wick"></span>
-          <span class="wax"></span>
-        </div>
-        <div class="candle mini">
-          <span class="c-glow"></span>
-          <span class="flame-wrap"><span class="flame"><span class="core"></span></span></span>
-          <span class="wick"></span>
-          <span class="wax"></span>
-        </div>
+      <div class="outro-candles" role="group" aria-label="愿望蜡烛：点一下许愿，再点一下重新点亮">
+        <button class="candle mini" type="button" data-candle="1" aria-label="点一下许愿（吹灭这根蜡烛）" aria-pressed="false">
+          <span class="c-glow" aria-hidden="true"></span>
+          <span class="flame-wrap" aria-hidden="true"><span class="flame"><span class="core"></span></span></span>
+          <span class="smoke" aria-hidden="true"></span>
+          <span class="wick" aria-hidden="true"></span>
+          <span class="wax" aria-hidden="true"></span>
+        </button>
+        <button class="candle mini" type="button" data-candle="2" aria-label="点一下许愿（吹灭这根蜡烛）" aria-pressed="false">
+          <span class="c-glow" aria-hidden="true"></span>
+          <span class="flame-wrap" aria-hidden="true"><span class="flame"><span class="core"></span></span></span>
+          <span class="smoke" aria-hidden="true"></span>
+          <span class="wick" aria-hidden="true"></span>
+          <span class="wax" aria-hidden="true"></span>
+        </button>
       </div>
+
+      <p class="outro-cue" id="outroCue" aria-live="polite">最后两根愿望蜡烛 —— <b>点一下，许个愿</b></p>
 
       <h2 class="outro-line">生日快乐，<span class="thin">涵盈</span></h2>
       <p class="outro-meta">
         <span>谈尧 · 认识你的第 <span class="dyn-days" data-days>840</span> 天</span>
         <span class="latin">For the next year, and the one after that.</span>
       </p>
-
       <button class="relight" id="relight" data-cursor="relight">
         <i data-lucide="flame" aria-hidden="true"></i>
-        <span>再点一次蜡烛</span>
+        <span id="relightTxt">把蜡烛重新点亮</span>
       </button>
     </div>
 
@@ -857,7 +879,6 @@ html.reduce.no-hold .seam{height:auto}
   var nameInked = $('#nameInked');
   var gnEdge = $('#gnEdge');
   var candle = $('#candle');
-  var skip = $('#skip');
   var gatePulse = null;
 
   function lock() {
@@ -904,15 +925,11 @@ html.reduce.no-hold .seam{height:auto}
 
     gateDone = true;
     if (candle) { candle.disabled = true; candle.classList.add('is-out'); candle.setAttribute('aria-label', '蜡烛已熄灭'); }
-    if (skip) skip.classList.remove('on');
     html.classList.add('blown');
   }
 
   if (candle) {
     candle.addEventListener('click', function () { openGate(false); });
-  }
-  if (skip) {
-    skip.addEventListener('click', function () { openGate(true); });
   }
   document.addEventListener('keydown', function (e) {
     if (gateDone) return;
@@ -923,7 +940,6 @@ html.reduce.no-hold .seam{height:auto}
     }
   });
 
-  window.setTimeout(function () { if (!gateDone && skip) skip.classList.add('on'); }, 8000);
 
   /* ---------- preloader ---------- */
   function startGateIdle() {
@@ -942,7 +958,8 @@ html.reduce.no-hold .seam{height:auto}
       .to('.flame', { skewX: -2, scaleY: 0.95, duration: 1.0, ease: 'sine.inOut' })
       .to('.flame', { skewX: 1, scaleY: 1.03, duration: 0.7, ease: 'sine.inOut' });
     gatePulse = gsap.to('.gate .c-glow', { opacity: 0.72, scale: 1.05, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
-    gsap.to('.mini .c-glow', { opacity: 0.66, scale: 1.06, duration: 2.1, yoyo: true, repeat: -1, ease: 'sine.inOut', stagger: 0.4 });
+    // 结尾小蜡烛的光晕呼吸只动 scale，opacity 交给点亮/吹灭的动画
+    gsap.to('.mini .c-glow', { scale: 1.06, duration: 2.1, yoyo: true, repeat: -1, ease: 'sine.inOut', stagger: 0.4 });
   }
 
   var pre = $('#preloader');
@@ -1225,16 +1242,134 @@ html.reduce.no-hold .seam{height:auto}
     document.addEventListener('visibilitychange', sync);
   }
 
-  /* ---------- relight ---------- */
+  /* ---------- relight —— 结尾两根愿望蜡烛 ----------
+     点一下：吹灭、冒一缕烟 = 许了个愿；再点一下：重新点亮。
+     两根都吹灭后提示变成「愿望已经收下了」。 */
+  var miniCandles = $$('.candle.mini');
+  var outroCue = $('#outroCue');
+  var cueDefault = outroCue ? outroCue.innerHTML : '';
+  var CUES = {
+    one: '许了一个愿望 —— <b>还有一根</b>',
+    two: '愿望已经收下了 —— <b>愿你今年都被偏爱</b>',
+    relit: '蜡烛又亮了 —— <b>还可以再许一个</b>'
+  };
+  var outroTouched = false;
+
+  var relightTxt = $('#relightTxt');
+  function syncRelight() {
+    if (!relightTxt) return;
+    var out = miniCandles.filter(function (x) { return x.classList.contains('is-out'); }).length;
+    relightTxt.textContent = out > 0 ? '把蜡烛重新点亮' : '再吹一次 · 再许一个愿';
+  }
+  function setCue(key) {
+    if (!outroCue) return;
+    outroCue.innerHTML = key && CUES[key] ? CUES[key] : cueDefault;
+    outroCue.classList.toggle('is-done', key === 'two');
+    syncRelight();
+  }
+
+  function blowMini(c) {
+    if (c.classList.contains('is-out')) return false;
+    c.classList.add('is-out');
+    c.setAttribute('aria-pressed', 'true');
+    c.setAttribute('aria-label', '许愿成功 · 点一下重新点亮');
+    if (reduce || !window.gsap) {
+      var w0 = c.querySelector('.flame-wrap');
+      if (w0) w0.style.opacity = '0';
+      return true;
+    }
+    var wrap = c.querySelector('.flame-wrap');
+    var glow = c.querySelector('.c-glow');
+    var smoke = c.querySelector('.smoke');
+    gsap.killTweensOf([wrap, smoke]);
+    gsap.to(wrap, { scaleY: 0, scaleX: 0.38, opacity: 0, duration: 0.28, ease: 'power2.in' });
+    gsap.to(glow, { opacity: 0.12, duration: 1.1, ease: 'power1.out' });
+    if (smoke) {
+      gsap.set(smoke, { x: 0, y: 0, scale: 1, opacity: 0 });
+      gsap.to(smoke, { opacity: 0.55, duration: 0.3 }, 0.08);
+      gsap.to(smoke, { y: -64, scale: 1.9, opacity: 0, duration: 2.3, ease: 'power1.out' }, 0.08);
+    }
+    return true;
+  }
+
+  function lightMini(c) {
+    if (!c.classList.contains('is-out')) return false;
+    c.classList.remove('is-out');
+    c.setAttribute('aria-pressed', 'false');
+    c.setAttribute('aria-label', '点一下许愿（吹灭这根蜡烛）');
+    if (reduce || !window.gsap) {
+      var w0 = c.querySelector('.flame-wrap');
+      if (w0) w0.style.opacity = '';
+      return true;
+    }
+    var wrap = c.querySelector('.flame-wrap');
+    var glow = c.querySelector('.c-glow');
+    gsap.killTweensOf(wrap);
+    gsap.fromTo(wrap,
+      { scaleY: 0.15, scaleX: 0.45, opacity: 0 },
+      { scaleY: 1, scaleX: 1, opacity: 1, duration: 0.9, ease: 'elastic.out(1, 0.6)', clearProps: 'transform,opacity' });
+    gsap.fromTo(glow, { opacity: 0.12 }, { opacity: 0.9, duration: 1.2, ease: 'power2.out' });
+    return true;
+  }
+
+  function outroWarm() {
+    var root = $('.outro');
+    if (root && window.gsap && !reduce) {
+      gsap.fromTo(root, { backgroundColor: 'rgba(11,8,6,0)' },
+        { backgroundColor: 'rgba(233,169,76,0.04)', duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut', clearProps: 'backgroundColor' });
+    }
+  }
+
+  if (miniCandles.length) {
+    syncRelight();
+    // 初始状态：两根都点着，提示「点一下，许个愿」
+    miniCandles.forEach(function (c) {
+      c.addEventListener('click', function () {
+        outroTouched = true;
+        if (!c.classList.contains('is-out')) blowMini(c); else lightMini(c);
+        var outCount = miniCandles.filter(function (x) { return x.classList.contains('is-out'); }).length;
+        setCue(outCount >= 2 ? 'two' : outCount === 1 ? 'one' : 'relit');
+        outroWarm();
+      });
+    });
+    // 进来时给个小提示：蜡烛先轻轻晃一下（不改变状态）
+    if (!reduce && window.ScrollTrigger && window.gsap) {
+      ScrollTrigger.create({
+        trigger: '#outro', start: 'top 70%', once: true,
+        onEnter: function () {
+          if (outroTouched) return;
+          gsap.fromTo('#outroCue', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out', delay: 0.35 });
+        }
+      });
+    }
+  }
+
   var relight = $('#relight');
-  if (relight && !reduce) {
+  if (relight) {
     relight.addEventListener('click', function () {
-      gsap.fromTo('.outro .flame-wrap',
-        { scaleY: 0.15, opacity: 0 },
-        { scaleY: 1, opacity: 1, duration: 0.9, ease: 'elastic.out(1, 0.6)', stagger: 0.12 });
-      gsap.fromTo('.outro .c-glow', { opacity: 0 }, { opacity: 0.7, duration: 1.2, ease: 'power2.out' });
-      gsap.fromTo('.outro-inner', { scale: 0.995 }, { scale: 1, duration: 1, ease: 'power2.out' });
-      gsap.to('.outro', { backgroundColor: 'rgba(233,169,76,0.035)', duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+      outroTouched = true;
+      if (reduce || !window.gsap) {
+        miniCandles.forEach(function (c) { lightMini(c); });
+        setCue('relit');
+        return;
+      }
+      var anyOut = miniCandles.some(function (c) { return c.classList.contains('is-out'); });
+      if (anyOut) {
+        // 重新点亮所有熄灭的蜡烛
+        var k = 0;
+        miniCandles.forEach(function (c) {
+          if (c.classList.contains('is-out')) {
+            window.setTimeout(function () { lightMini(c); }, k * 150);
+            k++;
+          }
+        });
+        window.setTimeout(function () { setCue('relit'); }, Math.max(0, (k - 1) * 150) + 500);
+      } else {
+        // 都已点亮：再吹一次，重新许愿
+        miniCandles.forEach(function (c, i) { window.setTimeout(function () { blowMini(c); if (i === miniCandles.length - 1) setCue('two'); }, i * 150); });
+      }
+      gsap.fromTo('.outro-inner', { scale: 0.996 }, { scale: 1, duration: 1, ease: 'power2.out' });
+      outroWarm();
     });
   }
 

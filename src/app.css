@@ -60,7 +60,7 @@ body.chrome-in .music-pill{opacity:1;transform:none}
 @keyframes mpRing{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(1.28);opacity:0}}
 @media (max-width:600px){
   .mp-text{display:none}
-  .music-pill{padding:9px 13px}
+  .music-pill{padding:9px 13px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom, 0px))}
 }
 
 /* ============ mood bar (left rail) ============ */

@@ -88,7 +88,7 @@
   })();
 
   /* ============================================================
-     1 · MUSIC —— 打开自动播放
+     1 · MUSIC —— 打开自动播放；播放/暂停 3s 淡入淡出
      ============================================================ */
   (function initMusic() {
     var audio = $('#bgm');
@@ -96,30 +96,60 @@
     var stateEl = $('#mpState');
     if (!audio || !pill) return;
 
-    var TARGET = 0.55;
+    var TARGET = 0.55;          // 正常播放音量
     var MAXV = 0.92;
-    var blocked = false;
+    var FADE = 3;               // 播放 / 暂停的淡入淡出时长（秒）
+    var blocked = false;        // 自动播放被策略拦截
     var unlockBound = false;
+    var wantPlaying = true;     // 用户意图
+    var pausing = false;        // 正在淡出等待暂停
+    var pauseTimer = null;
+    var env = 0;                // 0..1 包络
+    var envTarget = 0;
+    var tail = 1;               // 曲尾退场 / 循环回绕的平滑系数
+    var lastT = (window.performance && performance.now) ? performance.now() : Date.now();
 
-    function volLoop() {
+    audio.volume = 0;
+
+    function sm01(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
+
+    function loop(now) {
+      var dt = Math.min(0.12, Math.max(0.001, (now - lastT) / 1000));
+      lastT = now;
+      // 包络：3 秒线性推进，再套 S 曲线（听起来像呼吸）
+      var step = dt / FADE;
+      if (env < envTarget) env = Math.min(envTarget, env + step);
+      else if (env > envTarget) env = Math.max(envTarget, env - step);
+      var e = sm01(env);
+      // 曲尾最后 20s 柔和退场；循环回绕时把系数平滑拉回 1（避免音量跳变）
+      var dur = audio.duration || 116;
       var t = audio.currentTime || 0;
-      var desired;
-      if (audio.paused) desired = 0;
-      else desired = TARGET * (1 - sm01((t - 96) / 20));   // 结尾 20s 柔和退场，循环时再回来
-      var k = audio.paused ? 0.22 : 0.05;
-      audio.volume = clamp(audio.volume + (desired - audio.volume) * k, 0, MAXV);
-      window.requestAnimationFrame(volLoop);
+      var tailDesired = 1 - sm01((t - (dur - 20)) / 20);
+      tail += (tailDesired - tail) * Math.min(1, dt * 6);
+      audio.volume = clamp(TARGET * e * tail, 0, MAXV);
+      // 淡出到 0 后再真正暂停
+      if (pausing && env <= 0.001) {
+        pausing = false;
+        try { audio.pause(); } catch (err) {}
+      }
+      window.requestAnimationFrame(loop);
     }
-    window.requestAnimationFrame(volLoop);
+    window.requestAnimationFrame(loop);
 
     function setState(s) {
       pill.classList.toggle('is-off', s === 'off');
       pill.classList.toggle('is-blocked', s === 'blocked');
       pill.setAttribute('aria-pressed', s === 'on' ? 'true' : 'false');
-      if (stateEl) stateEl.textContent = s === 'on' ? 'On air' : s === 'off' ? 'Paused' : 'Tap to start';
+      pill.setAttribute('aria-label', (s === 'on' ? '暂停' : '播放') + '音乐《感官过载》');
+      if (stateEl) stateEl.textContent = s === 'on' ? 'On air' : s === 'off' ? 'Paused' : 'Tap to play';
     }
 
-    function tryPlay() {
+    function startPlayback() {
+      wantPlaying = true;
+      pausing = false;
+      window.clearTimeout(pauseTimer);
+      envTarget = 1;
+      setState('on');
       var pr;
       try { pr = audio.play(); } catch (e) { pr = null; }
       if (pr && pr.then) {
@@ -128,16 +158,32 @@
           setState('on');
           bindUnlock(false);
         }).catch(function () {
+          // 被自动播放策略拦截：保持安静，等第一次手势
           blocked = true;
+          envTarget = 0; env = 0;
           setState('blocked');
           bindUnlock(true);
         });
-      } else {
-        setState('on');
       }
     }
 
-    function onFirstGesture() { if (blocked || audio.paused) tryPlay(); }
+    function fadePause() {
+      wantPlaying = false;
+      pausing = true;
+      envTarget = 0;
+      setState('off');
+      // 后台标签页 rAF 可能不跑：兜底定时器保证 3s 后一定停下
+      window.clearTimeout(pauseTimer);
+      pauseTimer = window.setTimeout(function () {
+        if (pausing) { pausing = false; env = 0; envTarget = 0; try { audio.pause(); } catch (e) {} }
+      }, FADE * 1000 + 700);
+    }
+
+    function onFirstGesture(e) {
+      // 点在音乐按钮上时交给按钮自己的 click 处理，避免 pointerdown 先播、click 又把它暂停
+      if (e && e.target && e.target.closest && e.target.closest('#musicPill')) return;
+      if (blocked || (audio.paused && wantPlaying && !pausing)) startPlayback();
+    }
     function bindUnlock(on) {
       if (on && !unlockBound) {
         unlockBound = true;
@@ -153,18 +199,23 @@
     }
 
     pill.addEventListener('click', function () {
-      if (audio.paused) tryPlay(); else audio.pause();
+      if (blocked) { startPlayback(); return; }
+      if (!audio.paused && !pausing) fadePause();   // 正在播放 → 淡出暂停
+      else startPlayback();                          // 已暂停 / 淡出中 → 淡入恢复
     });
-    audio.addEventListener('play', function () { setState('on'); });
-    audio.addEventListener('pause', function () { if (!blocked) setState('off'); });
+    audio.addEventListener('play', function () { if (!pausing) setState('on'); });
+    audio.addEventListener('pause', function () {
+      // 系统级暂停（来电、拔耳机、系统媒体面板）
+      if (!pausing && !blocked) { env = 0; envTarget = 0; wantPlaying = false; setState('off'); }
+    });
 
     if ('mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new window.MediaMetadata({
           title: '感官过载', artist: '生日快乐 · 沈涵盈', album: '001 / 001'
         });
-        navigator.mediaSession.setActionHandler('play', tryPlay);
-        navigator.mediaSession.setActionHandler('pause', function () { audio.pause(); });
+        navigator.mediaSession.setActionHandler('play', startPlayback);
+        navigator.mediaSession.setActionHandler('pause', fadePause);
       } catch (e) {}
     }
 
@@ -175,14 +226,51 @@
       });
     }
 
-    // 打开即尝试自动播放；若被浏览器拦截，第一次点击 / 按键会立刻接上
+    // 打开即尝试自动播放；若被浏览器拦截，第一次点击 / 按键会接上（音乐按钮除外）
     var kicked = false;
-    function kick() { if (kicked) return; kicked = true; tryPlay(); }
+    function kick() { if (kicked) return; kicked = true; startPlayback(); }
     if (audio.readyState >= 2) window.setTimeout(kick, 60);
     else audio.addEventListener('canplaythrough', function () { window.setTimeout(kick, 60); }, { once: true });
     window.setTimeout(kick, 1500);
 
-    window.__music = { audio: audio, tryPlay: tryPlay, get blocked() { return blocked; } };
+    window.__music = {
+      audio: audio, tryPlay: startPlayback, pause: fadePause,
+      get blocked() { return blocked; }, get env() { return env; },
+      get pausing() { return pausing; }, FADE: FADE
+    };
+  })();
+
+  /* ---------- Service Worker：音乐 / 字体只下载一次（下次打开直接读缓存） ---------- */
+  (function initSW() {
+    if (!('serviceWorker' in navigator)) return;
+    if (!(location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) return;
+
+    // 旧版页面被新 SW 接管时自动刷新一次，保证样式 / 脚本和 SW 同版本
+    var hadController = !!navigator.serviceWorker.controller;
+    var reloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController || reloaded) return;
+      reloaded = true;
+      try { location.reload(); } catch (e) {}
+    });
+
+    window.addEventListener('load', function () {
+      var meta = document.querySelector('meta[name="build"]');
+      var v = meta ? meta.getAttribute('content') : '';
+      navigator.serviceWorker.register('sw.js' + (v ? '?v=' + v : '')).then(function (reg) {
+        try { if (reg.update) reg.update(); } catch (e) {}
+        function warm() {
+          try {
+            var conn = navigator.connection || {};
+            if (conn.saveData) return;                // 省流量模式：不预热
+            var sw = reg.active || navigator.serviceWorker.controller;
+            if (sw) sw.postMessage({ type: 'warm-audio' });   // 首次访问就把音乐写进缓存
+          } catch (e) {}
+        }
+        if (reg.active) warm();
+        if (navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(warm);
+      }).catch(function () {});
+    });
   })();
 
   /* ============================================================
