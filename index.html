@@ -1,0 +1,1286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>致涵盈 · 第 840 天</title>
+<meta name="description" content="认识涵盈的第 840 天。有些话平时难以开口，今天认真写给你。">
+<meta name="theme-color" content="#0B0806">
+<meta property="og:title" content="致涵盈 · 生日快乐">
+<meta property="og:description" content="这封信写了 840 天。吹灭蜡烛，才看得清。">
+<meta property="og:type" content="website">
+<link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Noto+Serif+SC:wght@200;400;900&display=swap" rel="stylesheet">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+/* ============ tokens ============ */
+:root{
+  --ink:#0B0806;
+  --ink-2:#15100B;
+  --paper:#EDE3D2;
+  --paper-dim:#C9BCA6;
+  --amber:#E9A94C;
+  --glow:#F7CE90;
+  --seal:#A63B2A;
+  --ash:#8A8074;
+  --rule:rgba(237,227,210,.14);
+  --ease:cubic-bezier(.16,1,.3,1);
+  --latin-drop:.07em;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--ink);scroll-behavior:auto}
+html.locked,html.locked body{overflow:hidden;height:100%}
+body{
+  margin:0;background:var(--ink);color:var(--paper);
+  font-family:"Noto Serif SC","Songti SC","SimSun",serif;
+  font-weight:400;line-height:1.9;
+  -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;
+  overflow-x:hidden;
+  overscroll-behavior-y:none;
+}
+::selection{background:var(--amber);color:var(--ink)}
+img,svg{display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0}
+a{color:inherit;text-decoration:none}
+h1,h2,h3,p{margin:0}
+:focus-visible{outline:1px solid var(--amber);outline-offset:6px}
+
+/* ============ type ============ */
+.latin{font-family:"Instrument Serif",Georgia,serif;font-weight:400;line-height:1}
+.mono{
+  font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;
+  font-size:10px;line-height:1.6;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--ash);
+}
+.drop{display:inline-block;transform:translateY(var(--latin-drop))}
+
+/* ============ overlays ============ */
+.grain{
+  position:fixed;inset:-2%;z-index:70;pointer-events:none;opacity:.05;
+  mix-blend-mode:screen;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+.vignette{
+  position:fixed;inset:0;z-index:60;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 45%, transparent 55%, rgba(0,0,0,.45) 100%);
+}
+.dip{position:fixed;inset:0;z-index:75;background:#000;opacity:0;pointer-events:none}
+
+.cursor{position:fixed;left:0;top:0;z-index:95;width:0;height:0;pointer-events:none;display:none;mix-blend-mode:difference}
+body.cursor-on .cursor{display:block}
+body.cursor-on,body.cursor-on *{cursor:none}
+.cursor .c-box{
+  position:absolute;left:0;top:0;width:5px;height:5px;
+  transform:translate(-50%,-50%);border:1px solid #F5EEDF;
+  transition:width .25s var(--ease),height .25s var(--ease),border-color .25s var(--ease);
+}
+.cursor .c-h,.cursor .c-v{position:absolute;background:#F5EEDF;opacity:.6;transition:opacity .25s}
+.cursor .c-h{left:-11px;top:0;width:22px;height:1px;transform:translateY(-50%)}
+.cursor .c-v{left:0;top:-11px;width:1px;height:22px;transform:translateX(-50%)}
+.cursor.is-hot .c-box{width:15px;height:15px;border-color:#FFD79B}
+.cursor.is-hot .c-h,.cursor.is-hot .c-v{opacity:.95}
+.cursor.is-down .c-box{width:2px;height:2px;background:#F5EEDF}
+
+.progress{position:fixed;right:22px;top:50%;transform:translateY(-50%);width:1px;height:110px;background:rgba(237,227,210,.1);z-index:55;display:none}
+.progress i{display:block;width:100%;height:100%;background:var(--amber);transform:scaleY(0);transform-origin:top}
+@media (hover:hover) and (pointer:fine){.progress{display:block}}
+
+/* ============ preloader ============ */
+.preloader{
+  position:fixed;inset:0;z-index:100;background:var(--ink);display:none;
+  clip-path:inset(0 0 0 0);
+  flex-direction:column;justify-content:space-between;
+  padding:clamp(20px,4vw,56px);
+}
+.js .preloader{display:flex}
+.pl-top{display:flex;justify-content:space-between;align-items:baseline}
+.pl-count{font-size:clamp(3rem,9vw,7rem);color:var(--paper);letter-spacing:-.02em}
+.pl-bar{height:1px;background:rgba(237,227,210,.12);position:relative;margin-top:24px}
+.pl-bar i{position:absolute;inset:0;background:var(--amber);transform:scaleX(0);transform-origin:left}
+.pl-label{color:var(--paper-dim)}
+.pl-wrap{display:flex;flex-direction:column;gap:0}
+.pl-bottom{display:flex;justify-content:space-between;align-items:flex-end}
+
+/* ============ gate ============ */
+.gate{
+  position:relative;overflow:hidden;
+  height:100vh;height:100svh;min-height:560px;
+  padding:clamp(18px,4vw,54px);
+  isolation:isolate;
+}
+.gate::after{
+  content:"";position:absolute;left:0;right:0;bottom:0;height:46%;
+  background:radial-gradient(60% 100% at 74% 100%, rgba(233,169,76,.10), transparent 68%);
+  pointer-events:none;z-index:-1;
+}
+.gate-top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;position:relative;z-index:3}
+.gate-top-r{text-align:right}
+.gate-name{
+  position:absolute;left:clamp(16px,5.6vw,92px);top:46%;transform:translateY(-52%);
+  line-height:.84;letter-spacing:-.03em;z-index:2;
+}
+.gn{
+  display:block;font-family:"Noto Serif SC",serif;font-weight:200;
+  font-size:clamp(3.4rem,15vw,13rem);
+  white-space:nowrap;
+}
+.gate-name .stack{display:grid}
+.gate-name .stack > *{grid-area:1/1}
+.emboss{
+  background:linear-gradient(177deg,#3a2f22 0%,#221a12 26%,#0d0906 62%,#080503 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 1px 0 rgba(0,0,0,.9)) drop-shadow(0 -1px 0 rgba(237,227,210,.10));
+}
+.inked{
+  color:var(--paper);
+  text-shadow:0 0 40px rgba(237,227,210,.08);
+}
+.js .inked{clip-path:inset(0 100% -4% 0)}
+.gn-edge{
+  position:absolute;left:0;top:2%;width:1px;height:96%;
+  background:linear-gradient(180deg,transparent,var(--glow),transparent);
+  opacity:0;z-index:4;
+}
+.gate-sub{
+  margin-top:clamp(18px,3vh,34px);
+  display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+  max-width:min(560px,52vw);
+}
+.gate-sub .latin{font-style:italic;font-size:clamp(1rem,1.4vw,1.25rem);color:var(--paper-dim)}
+.gate-sub .rule{width:56px;height:1px;background:var(--rule)}
+
+.candle{
+  position:absolute;right:clamp(22px,15vw,250px);bottom:8%;
+  width:150px;height:min(48vh,400px);
+  z-index:3;cursor:pointer;isolation:isolate;
+}
+.candle .wax{
+  position:absolute;left:50%;bottom:0;width:24px;height:62%;
+  transform:translateX(-50%);
+  background:linear-gradient(90deg,#8d7a5c 0%,#d8c8a8 28%,#f4ead7 52%,#cdbb98 76%,#8f7c5e 100%);
+  border-radius:2px 2px 1px 1px;
+  box-shadow:0 0 24px rgba(233,169,76,.10);
+}
+.candle .wax::before{
+  content:"";position:absolute;left:2px;right:2px;top:0;height:16px;
+  background:linear-gradient(180deg,rgba(255,246,224,.5),transparent);
+  border-radius:2px 2px 40% 40%;
+}
+.candle .wick{
+  position:absolute;left:50%;bottom:61.4%;width:1px;height:13px;
+  transform:translateX(-50%);background:#241a12;
+}
+.flame-wrap{
+  position:absolute;left:50%;bottom:63%;width:24px;height:54px;
+  transform:translateX(-50%);transform-origin:50% 100%;z-index:2;
+}
+.flame{
+  position:absolute;inset:0;transform-origin:50% 100%;
+  border-radius:50% 50% 46% 46% / 68% 68% 32% 32%;
+  background:radial-gradient(ellipse at 50% 76%, #fffaf0 0%, #ffe3ae 26%, #f2ad55 58%, #cf6428 84%, rgba(160,60,20,0) 100%);
+  box-shadow:0 0 26px 4px rgba(233,169,76,.32);
+}
+.flame .core{
+  position:absolute;left:50%;bottom:14%;width:5px;height:13px;transform:translateX(-50%);
+  border-radius:50% 50% 40% 40%;
+  background:rgba(160,196,210,.55);filter:blur(1px);
+}
+.c-glow{
+  position:absolute;left:50%;bottom:63%;width:min(560px,72vw);height:min(560px,72vw);
+  transform:translate(-50%,50%);
+  background:radial-gradient(circle,rgba(247,206,144,.30),rgba(233,169,76,.10) 34%,transparent 66%);
+  mix-blend-mode:screen;pointer-events:none;
+}
+.smoke{
+  position:absolute;left:50%;bottom:64%;width:26px;height:26px;
+  transform:translate(-50%,0);border-radius:50%;
+  background:radial-gradient(circle,rgba(220,210,196,.55),rgba(220,210,196,0) 70%);
+  filter:blur(5px);opacity:0;pointer-events:none;
+}
+.ember{
+  position:absolute;left:50%;bottom:62.4%;width:2px;height:2px;margin-left:-1px;
+  border-radius:50%;background:#c8552a;opacity:0;
+}
+
+.gate-note{
+  position:absolute;right:clamp(22px,7vw,130px);bottom:17%;
+  width:min(230px,21vw);z-index:2;text-align:right;
+}
+.gate-note p{
+  font-size:13.5px;line-height:2.3;letter-spacing:.1em;color:#6b6053;
+}
+.gate-hint{
+  position:absolute;left:clamp(18px,5.6vw,92px);bottom:clamp(22px,5vh,46px);
+  display:flex;align-items:center;gap:14px;z-index:4;
+}
+.gate-hint .dot{width:5px;height:5px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px 2px rgba(233,169,76,.6)}
+.gate-hint .txt{color:var(--paper-dim);letter-spacing:.18em;font-size:11px}
+.gate-hint .latin{font-style:italic;color:var(--amber);font-size:15px;letter-spacing:.02em}
+
+.scroll-cue{
+  position:absolute;left:50%;bottom:26px;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:12px;z-index:4;opacity:0;
+}
+.scroll-cue .cue-line{width:1px;height:42px;background:linear-gradient(180deg,rgba(237,227,210,.5),transparent);animation:cue 2.6s var(--ease) infinite}
+.scroll-cue .mono{font-size:9px}
+@keyframes cue{0%{transform:scaleY(.2);transform-origin:top;opacity:0}40%{opacity:1}100%{transform:scaleY(1);opacity:0}}
+.skip{
+  position:absolute;right:clamp(18px,4vw,54px);bottom:clamp(22px,5vh,46px);
+  color:var(--ash);font-size:10px;letter-spacing:.2em;text-transform:uppercase;
+  opacity:0;visibility:hidden;pointer-events:none;transition:opacity .6s var(--ease);z-index:4;
+}
+.skip.on{opacity:1;visibility:visible;pointer-events:auto}
+.skip:hover{color:var(--paper)}
+
+/* ============ shared scene ============ */
+.scene{position:relative;padding:clamp(72px,13vh,150px) clamp(20px,6vw,80px)}
+.plate{
+  position:absolute;left:16px;top:50%;transform:translateY(-50%) rotate(180deg);
+  writing-mode:vertical-rl;font-size:9px;letter-spacing:.32em;color:var(--ash);
+  text-transform:uppercase;pointer-events:none;
+}
+.pageno{position:absolute;right:clamp(20px,4vw,48px);bottom:clamp(20px,4vw,44px);font-size:9px;color:var(--ash)}
+.frame{position:absolute;inset:clamp(14px,2.4vw,30px);pointer-events:none}
+.frame i{position:absolute;width:11px;height:11px;opacity:.5}
+.frame i::before,.frame i::after{content:"";position:absolute;background:rgba(237,227,210,.35)}
+.frame i::before{width:11px;height:1px;top:5px;left:0}
+.frame i::after{width:1px;height:11px;left:5px;top:0}
+.frame i:nth-child(1){left:0;top:0}
+.frame i:nth-child(2){right:0;top:0}
+.frame i:nth-child(3){left:0;bottom:0}
+.frame i:nth-child(4){right:0;bottom:0}
+
+/* ============ proof ============ */
+.proof{min-height:132vh;padding-top:clamp(90px,18vh,190px);padding-bottom:clamp(90px,16vh,180px)}
+.proof-inner{max-width:1120px;margin:0 auto;position:relative}
+.kicker{display:flex;align-items:center;gap:16px;margin-bottom:clamp(28px,5vh,56px)}
+.kicker .k-rule{width:clamp(40px,7vw,96px);height:1px;background:var(--rule)}
+.statement{font-size:clamp(1.75rem,4.4vw,4.1rem);line-height:1.55;font-weight:400;letter-spacing:.02em}
+.ln{display:block}
+.js .ln{clip-path:inset(0 100% 0 0)}
+.ln.indent{margin-left:clamp(0px,7vw,110px)}
+.ln.thin{font-weight:200;color:var(--paper-dim)}
+.ln.en{
+  font-family:"Instrument Serif",Georgia,serif;font-style:italic;
+  font-size:.62em;line-height:1.4;color:var(--amber);margin-top:.9em;
+  letter-spacing:.01em;
+}
+.proof-foot{
+  margin-top:clamp(46px,9vh,96px);display:flex;justify-content:space-between;align-items:flex-end;gap:30px;
+}
+.proof-sig{font-size:12px;letter-spacing:.14em;color:var(--paper-dim);line-height:2.2}
+.proof-sig b{display:block;font-weight:400;color:var(--paper)}
+
+/* ============ marquee ============ */
+.marquee{
+  overflow:hidden;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);
+  padding:20px 0;background:rgba(21,16,11,.35);
+}
+.marquee-track{display:flex;gap:clamp(30px,5vw,70px);white-space:nowrap;width:max-content;will-change:transform}
+.marquee span{
+  font-family:"Instrument Serif",Georgia,serif;font-size:clamp(1.05rem,2.1vw,1.7rem);
+  letter-spacing:.03em;color:#6a6053;display:inline-flex;gap:14px;align-items:baseline;
+}
+.marquee b{font-family:"Noto Serif SC",serif;font-weight:200;color:var(--paper-dim);letter-spacing:.14em;font-size:.82em}
+
+/* ============ baseline ============ */
+.baseline{min-height:104vh;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.baseline-row{display:flex;align-items:baseline;justify-content:space-between;gap:3vw}
+.b-name{font-size:clamp(2.6rem,13.5vw,11.5rem);line-height:.86;letter-spacing:-.03em;white-space:nowrap}
+.b-name.thin{font-weight:200;color:var(--paper-dim)}
+.b-name.bold{font-weight:900;color:var(--paper)}
+.b-rule{flex:1;height:1px;background:var(--rule);margin-bottom:.34em;min-width:24px}
+.b-caption{margin-top:clamp(26px,5vh,52px);display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.b-caption .latin{font-style:italic;font-size:clamp(.9rem,1.2vw,1.05rem);color:var(--paper-dim)}
+
+/* ============ seam ============ */
+.seam{height:100vh;height:100svh;padding:0}
+.seam-stage{
+  position:sticky;top:0;height:100vh;height:100lvh;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  overflow:hidden;user-select:none;-webkit-user-select:none;
+}
+.seam-kicker{position:absolute;top:clamp(28px,6vh,64px);left:50%;transform:translateX(-50%)}
+.seam-names{
+  display:flex;align-items:baseline;justify-content:center;width:100%;
+  font-size:clamp(2.1rem,7vw,6.4rem);line-height:1;position:relative;z-index:3;
+}
+.seam-name{display:flex;flex:1 1 0;min-width:0}
+.seam-name.thin{justify-content:flex-end}
+.seam-name.bold{justify-content:flex-start}
+.seam-name i{font-style:normal;display:inline-block;will-change:transform}
+.seam-name.thin i{font-weight:200;color:var(--paper)}
+.seam-name.bold i{font-weight:900;color:var(--paper)}
+.seam-gap{position:relative;flex:0 0 auto;width:clamp(30px,7vw,110px);align-self:stretch}
+.seam-gap::before,.seam-gap::after{
+  content:"";position:absolute;left:50%;top:-.95em;bottom:-.95em;width:1px;
+}
+.seam-gap::after{background:linear-gradient(180deg,transparent,rgba(233,169,76,.55),transparent)}
+.seam-gap::before{
+  background:linear-gradient(180deg,transparent,var(--seal),transparent);
+  opacity:0;transition:opacity .5s var(--ease);z-index:1;
+}
+.seam-stage.is-open .seam-gap::before{opacity:1}
+.seam-slot{
+  position:relative;margin-top:clamp(48px,9vh,96px);
+  width:min(720px,84vw);text-align:center;z-index:2;
+}
+.js .seam-slot{clip-path:inset(0 50% 0 50%)}
+.seam-secret p{
+  font-size:clamp(.92rem,1.45vw,1.12rem);line-height:2.5;letter-spacing:.13em;
+  color:var(--paper);
+}
+.seam-secret p + p{margin-top:.1em}
+.seam-beam{
+  position:absolute;left:50%;bottom:100%;width:40vw;height:36vh;
+  transform:translateX(-50%);
+  background:
+    conic-gradient(from 180deg at 50% 100%, transparent 0deg, rgba(247,206,144,.22) 26deg, rgba(247,206,144,.07) 46deg, transparent 74deg),
+    radial-gradient(60% 100% at 50% 100%, rgba(247,206,144,.28), transparent 72%);
+  filter:blur(5px);mix-blend-mode:screen;opacity:0;pointer-events:none;
+}
+.seam-btn{
+  position:absolute;inset:0;z-index:6;cursor:pointer;
+  display:flex;align-items:flex-end;justify-content:center;padding-bottom:clamp(30px,7vh,70px);
+}
+.seam-hint{
+  display:flex;flex-direction:column;align-items:center;gap:10px;
+  color:var(--paper-dim);letter-spacing:.28em;font-size:10px;
+  transition:color .35s var(--ease);
+}
+.seam-hint .latin{font-style:italic;letter-spacing:.04em;font-size:.95rem;color:var(--ash);text-transform:none}
+.seam-btn:hover .seam-hint{color:var(--paper)}
+.seam-btn.is-held .seam-hint{color:var(--seal)}
+.seam-swipe{display:none}
+
+/* ============ letter ============ */
+.letter{display:flex;justify-content:center;align-items:center;padding-block:clamp(80px,16vh,170px)}
+.paper-card{
+  position:relative;width:min(640px,92vw);
+  background:var(--paper);color:#191410;
+  padding:clamp(30px,5vw,68px);
+  transform:rotate(-.7deg);
+  box-shadow:0 60px 120px -30px rgba(0,0,0,.9),0 2px 0 rgba(255,255,255,.06) inset;
+  isolation:isolate;
+}
+.paper-card::before{
+  content:"";position:absolute;inset:0;z-index:-1;opacity:.5;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23p)' opacity='0.28'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+.paper-card::after{
+  content:"";position:absolute;inset:14px;border:1px solid rgba(25,20,16,.12);
+  pointer-events:none;
+}
+.letter-kicker{display:flex;justify-content:space-between;color:#6B6152;font-size:9px;letter-spacing:.24em;margin-bottom:clamp(26px,4vw,44px)}
+.letter-body p{
+  font-size:clamp(14.5px,1.35vw,16.5px);line-height:2.15;letter-spacing:.05em;
+  color:#241d16;
+}
+.letter-body p + p{margin-top:.85em}
+.letter-body .salutation{font-weight:900;letter-spacing:.14em;margin-bottom:1.1em}
+.letter-body .sign{margin-top:1.6em;font-weight:900;letter-spacing:.12em}
+.letter-body .sign-name{margin-top:.2em;font-size:1.1em;letter-spacing:.3em}
+.seal-round{
+  position:absolute;right:clamp(24px,4vw,46px);top:clamp(56px,7vw,84px);
+  width:56px;height:56px;border-radius:50%;
+  border:2px solid var(--seal);color:var(--seal);
+  display:grid;place-items:center;font-weight:900;font-size:22px;
+  transform:rotate(-7deg);
+  box-shadow:inset 0 0 0 1px rgba(166,59,42,.35);
+  opacity:.9;
+}
+
+/* ============ press ============ */
+.press{padding:0;overflow:clip}
+.js .press{height:210vh}
+.press-stage{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;isolation:isolate}
+.press-dark{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:22px;
+}
+.press-ghost{
+  position:absolute;font-size:clamp(4rem,20vw,17rem);color:rgba(237,227,210,.035);
+  letter-spacing:.08em;user-select:none;pointer-events:none;
+}
+.press-rule{width:1px;height:clamp(40px,8vh,90px);background:linear-gradient(180deg,transparent,rgba(233,169,76,.5),transparent)}
+.press-invert{
+  position:absolute;inset:0;background:var(--paper);color:#14100D;
+  display:grid;place-items:center;
+  isolation:isolate;
+}
+.js .press-invert{clip-path:inset(100% 0 0 0)}
+.press-invert::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.45;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='q'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23q)' opacity='0.3'/%3E%3C/svg%3E");
+  mix-blend-mode:multiply;
+}
+.press-inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(24px,4vh,44px);padding:0 24px;text-align:center}
+.seal-sq{
+  width:clamp(58px,7vw,92px);aspect-ratio:1;border:3px solid var(--seal);color:var(--seal);
+  display:grid;place-items:center;font-weight:900;font-size:clamp(1.5rem,2.6vw,2.2rem);
+  transform:rotate(-5deg);
+  box-shadow:inset 0 0 0 1px rgba(166,59,42,.35);
+}
+.press-line{
+  font-weight:900;font-size:clamp(2.3rem,8.4vw,7.6rem);line-height:1.02;letter-spacing:-.02em;
+}
+.press-meta{color:#6B5F4D}
+
+/* ============ outro ============ */
+.outro{
+  min-height:100vh;min-height:100svh;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:14vh 6vw 10vh;text-align:center;
+}
+#embers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.outro-inner{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center}
+.outro-candles{display:flex;align-items:flex-end;gap:clamp(30px,7vw,84px);height:clamp(160px,26vh,230px);margin-bottom:clamp(30px,6vh,56px)}
+.candle.mini{position:relative;right:auto;bottom:auto;width:44px;height:100%;cursor:default}
+.candle.mini .wax{width:13px;height:58%;box-shadow:0 0 18px rgba(233,169,76,.12)}
+.candle.mini .wick{bottom:57.4%;height:9px}
+.candle.mini .flame-wrap{bottom:59%;width:15px;height:34px}
+.candle.mini .c-glow{width:240px;height:240px;bottom:59%}
+.candle.mini .smoke{bottom:60%}
+.outro-line{
+  font-weight:900;font-size:clamp(2.2rem,7.4vw,6rem);line-height:1.06;letter-spacing:-.02em;
+  margin-bottom:clamp(18px,3vh,30px);
+}
+.outro-line .thin{font-weight:200;color:var(--paper-dim)}
+.outro-meta{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--paper-dim);letter-spacing:.3em;font-size:11px}
+.outro-meta .latin{letter-spacing:.16em;font-size:12px;color:var(--ash)}
+.relight{
+  margin-top:clamp(30px,6vh,60px);
+  display:inline-flex;align-items:center;gap:10px;
+  padding:15px 26px;border:1px solid rgba(237,227,210,.22);border-radius:999px;
+  color:var(--paper);font-size:12px;letter-spacing:.22em;text-transform:uppercase;
+  transition:border-color .4s var(--ease),background-color .4s var(--ease),transform .4s var(--ease);
+  will-change:transform;
+}
+.relight svg{width:15px;height:15px;stroke-width:1.5;color:var(--amber);transition:transform .5s var(--ease)}
+.relight:hover{border-color:rgba(233,169,76,.6);background:rgba(233,169,76,.05)}
+.relight:hover svg{transform:translateY(-2px) rotate(-6deg)}
+.relight:active{transform:scale(.97)}
+.foot{
+  position:absolute;left:50%;bottom:clamp(20px,4vh,38px);transform:translateX(-50%);
+  display:flex;gap:18px;align-items:center;white-space:nowrap;font-size:9px;color:var(--ash);z-index:3;
+}
+.foot .sep{width:16px;height:1px;background:rgba(237,227,210,.2)}
+.backtop{
+  position:absolute;right:clamp(20px,4vw,40px);bottom:clamp(20px,4vh,38px);
+  font-size:9px;letter-spacing:.24em;color:var(--ash);z-index:3;
+  transition:color .3s var(--ease);
+}
+.backtop:hover{color:var(--amber)}
+.skip svg,.backtop svg{display:inline-block;width:12px;height:12px;vertical-align:-2px;margin-left:4px;transition:transform .4s var(--ease)}
+.skip:hover svg{transform:translateX(4px)}
+.backtop:hover svg{transform:translateY(-3px)}
+
+/* ============ reduced motion ============ */
+html.reduce .inked{clip-path:none}
+html.reduce .glare{opacity:0}
+html.reduce .gate-note p{color:rgba(237,227,210,.86)}
+html.reduce .scroll-cue{opacity:1}
+html.reduce .seam-slot{clip-path:none}
+html.reduce .press-invert{clip-path:none;position:relative;min-height:100svh}
+html.reduce .press{height:auto}
+html.reduce .press-stage{position:relative;height:auto}
+html.reduce .press-dark{display:none}
+html.reduce .seam{height:auto}
+html.reduce .seam-stage{position:relative;height:auto;padding:14vh 0}
+html.reduce .seam-btn{display:none}
+html.reduce .ln{clip-path:none}
+html.reduce .letter-body p{clip-path:none}
+html.reduce .b-name{transform:none}
+html.reduce .progress{display:none}
+html.reduce .relight{display:none}
+
+/* ============ responsive ============ */
+html.no-hold .seam{height:200vh}
+html.no-hold .seam-btn{pointer-events:none}
+html.no-hold .seam-hint .hold{display:none}
+html.no-hold .seam-swipe{display:inline}
+html.reduce.no-hold .seam{height:auto}
+@media (max-width:900px){
+  .gate-top .mono{white-space:nowrap;font-size:9px;letter-spacing:.16em}
+  .gate-note{text-align:left}
+  .gate-name{left:7vw;top:24%;transform:none}
+  .gn{font-size:clamp(3rem,20.5vw,7.4rem)}
+  .gate-sub{max-width:82vw;margin-top:16px}
+  .candle{right:50%;transform:translateX(50%);bottom:25%;height:32vh;width:110px}
+  .c-glow{width:80vw;height:80vw}
+  .gate-note{right:auto;left:7vw;top:auto;bottom:6.5%;width:70vw}
+  .gate-note p{font-size:12.5px;line-height:2.1}
+  .gate-hint{left:7vw;bottom:auto;top:auto;bottom:calc(6.5% + 92px)}
+  .gate-hint .txt{font-size:10px}
+  .scroll-cue{bottom:18px}
+  .skip{right:7vw;bottom:18px}
+  .plate{display:none}
+  .baseline-row{flex-direction:column;gap:4vh}
+  .b-rule{display:none}
+  .b-name{font-size:clamp(2.6rem,17vw,6rem)}
+  .seam-names{font-size:clamp(1.9rem,8.4vw,4rem)}
+  .seam-slot{margin-top:52px;width:86vw}
+  .seam-secret p{font-size:.86rem;letter-spacing:.1em;line-height:2.3}
+  .js .press{height:190vh}
+  .outro-line{font-size:clamp(2rem,9vw,3.6rem)}
+  .foot{font-size:8px;gap:12px}
+  .backtop{display:none}
+  .proof-foot{flex-direction:column;align-items:flex-start}
+}
+@media (max-width:520px){
+  .gate-note{width:76vw}
+  .frame{display:none}
+  .statement{letter-spacing:.01em}
+  .letter-kicker{font-size:8px}
+  .paper-card{transform:rotate(-.4deg)}
+}
+</style>
+<link rel="stylesheet" href="assets/app.css">
+</head>
+<body>
+
+<div class="grain" aria-hidden="true"></div>
+<div class="vignette" aria-hidden="true"></div>
+<div class="dip" id="dip" aria-hidden="true"></div>
+<div class="progress" aria-hidden="true"><i></i></div>
+
+<div class="cursor" aria-hidden="true">
+  <span class="c-h"></span><span class="c-v"></span><span class="c-box"></span>
+</div>
+
+<div class="preloader" id="preloader" aria-hidden="true">
+  <div class="pl-top">
+    <span class="mono pl-label">A Private Edition</span>
+    <span class="mono">001 / 001</span>
+  </div>
+  <div class="pl-wrap">
+    <span class="latin pl-count" id="plCount">00</span>
+    <div class="pl-bar"><i id="plBar"></i></div>
+  </div>
+  <div class="pl-bottom">
+    <span class="mono">SET IN NOTO SERIF SC</span>
+    <span class="mono">MMXXVI</span>
+  </div>
+</div>
+
+<main>
+
+  <!-- 01 · gate -->
+  <section class="gate" id="gate">
+    <div class="gate-top">
+      <span class="mono">Plate 00 / A Private Edition</span>
+      <div class="gate-top-r">
+        <span class="mono">№ 001 / 001</span><br>
+        <span class="mono">MMXXVI</span>
+      </div>
+    </div>
+
+    <div class="gate-name">
+      <span class="stack">
+        <span class="gn emboss" aria-hidden="true">沈涵盈</span>
+        <span class="gn inked" id="nameInked">沈涵盈</span>
+      </span>
+      <span class="gn-edge" id="gnEdge" aria-hidden="true"></span>
+      <div class="gate-sub">
+        <span class="latin">Happy Birthday, Hanying</span>
+        <span class="rule"></span>
+        <span class="mono">840 days · and counting</span>
+      </div>
+    </div>
+
+    <div class="gate-note">
+      <p>有些话一直没说出口，<br>不是因为忘了，<br>是想留到今天。</p>
+    </div>
+
+    <button class="candle" id="candle" aria-label="吹灭蜡烛，开始阅读">
+      <span class="c-glow" aria-hidden="true"></span>
+      <span class="flame-wrap" aria-hidden="true"><span class="flame"><span class="core"></span></span></span>
+      <span class="smoke" aria-hidden="true"></span>
+      <span class="smoke" aria-hidden="true"></span>
+      <span class="ember" id="ember" aria-hidden="true"></span>
+      <span class="wick" aria-hidden="true"></span>
+      <span class="wax" aria-hidden="true"></span>
+    </button>
+
+    <div class="gate-hint">
+      <span class="dot" aria-hidden="true"></span>
+      <span class="txt">吹灭它，才看得清</span>
+      <span class="latin">blow to read</span>
+    </div>
+
+    <div class="scroll-cue" id="scrollCue">
+      <span class="cue-line" aria-hidden="true"></span>
+      <span class="mono">向下 · Scroll</span>
+    </div>
+
+    <button class="skip mono" id="skip">或者，直接进去 <i data-lucide="arrow-right" aria-hidden="true"></i></button>
+  </section>
+
+  <!-- 02 · proof -->
+  <section class="scene proof" id="proof">
+    <div class="frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <span class="plate">Plate 01 — 起笔</span>
+
+    <div class="proof-inner">
+      <p class="kicker mono"><span>01 / 840 Days</span><span class="k-rule"></span><span>Printed once</span></p>
+
+      <h2 class="statement">
+        <span class="ln">你在的时候，</span>
+        <span class="ln">我好像没那么怕黑。</span>
+        <span class="ln indent thin">所以今天，</span>
+        <span class="ln">我把所有的灯都留给你。</span>
+        <span class="ln en">So tonight, every light is yours.</span>
+      </h2>
+
+      <div class="proof-foot">
+        <p class="proof-sig">
+          <b>谈尧 写给 沈涵盈</b>
+          认识你的第 840 天 · 二〇二六
+        </p>
+        <span class="mono">840 days, still counting</span>
+      </div>
+    </div>
+    <span class="pageno mono">01 — 06</span>
+  </section>
+
+  <div class="marquee" id="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>Happy Birthday <b>生日快乐，涵盈</b></span>
+      <span>Day 840 <b>认识的第 840 天</b></span>
+      <span>The first glance <b>微凉的秋日</b></span>
+      <span>腊梅 &amp; 黑色羽绒服 <b>第二个冬天</b></span>
+      <span>一起考高中 <b>a direction we share</b></span>
+      <span>Still counting <b>还有很多个冬天</b></span>
+      <span>Happy Birthday <b>生日快乐，涵盈</b></span>
+      <span>Day 840 <b>认识的第 840 天</b></span>
+      <span>The first glance <b>微凉的秋日</b></span>
+      <span>腊梅 &amp; 黑色羽绒服 <b>第二个冬天</b></span>
+      <span>一起考高中 <b>a direction we share</b></span>
+      <span>Still counting <b>还有很多个冬天</b></span>
+    </div>
+  </div>
+
+  <!-- 03 · baseline -->
+  <section class="scene baseline" id="baseline">
+    <div class="baseline-row">
+      <span class="b-name thin">沈涵盈</span>
+      <span class="b-rule" aria-hidden="true"></span>
+      <span class="b-name bold">谈尧</span>
+    </div>
+    <div class="b-caption">
+      <span class="mono">Day 840 · Shen Hanying — Tan Yao</span>
+      <span class="latin">two names, set on the same baseline.</span>
+    </div>
+    <span class="pageno mono">02 — 06</span>
+  </section>
+
+  <!-- 04 · seam -->
+  <section class="scene seam" id="seam">
+    <div class="seam-stage">
+      <p class="seam-kicker mono">04 / Hold the Seam</p>
+
+      <div class="seam-names" aria-hidden="true">
+        <span class="seam-name thin"><i>沈</i><i>涵</i><i>盈</i></span>
+        <span class="seam-gap"></span>
+        <span class="seam-name bold"><i>谈</i><i>尧</i></span>
+      </div>
+
+      <div class="seam-slot" aria-hidden="true">
+        <span class="seam-beam"></span>
+        <div class="seam-secret">
+          <p>有些话，我只敢放在两个名字中间。</p>
+          <p>比如，那一眼到现在，已经 840 天。</p>
+          <p>比如，我比我说出来的更在乎。</p>
+        </div>
+      </div>
+
+      <button class="seam-btn" id="seamBtn" aria-expanded="false" aria-label="按住，让烛光从两个字中间透进来">
+        <span class="seam-hint">
+          <span class="hold">按住，别放 · Hold</span>
+          <span class="seam-swipe">继续滑动 · Keep Scrolling</span>
+          <span class="latin">the light lives in the gap</span>
+        </span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 05 · letter —— 八张纸片，一封信（内容由脚本按信件数据生成） -->
+  <section class="scene letter" id="letter" aria-label="信 · 八张纸片">
+    <noscript><div class="noscript-letter"><p class="sal ">涵盈：</p><p class="">生日快乐！今天是我们认识的第840天。初中三年像一本翻得很快的书，转眼已到尾声。借着这个日子，我想把平时难以开口的话，认真写给你。</p><p class="">还记得吗？那个微凉的秋日，我们第一次目光相遇。那时我们都还带着几分懵懂，可就是那一眼，像有风轻轻掠过心湖，让我心里生出一种说不清的感觉——美好的、令人向往的、让人心动的。后来我常想，也许很多故事，都是从一次不经意的对视开始的。</p><p class="">几个月后，我们约在铺着薄薄一层落叶的马路上散步。那是我第一次和女生独处，紧张得手心冒汗。可一见到你，所有不安都散了。落叶在脚下沙沙作响，那是我们一起走过的第一个冬天。</p><p class="">再后来，不知怎么，我们渐渐少了交集，话也少了。看到你和其他同学玩得开心，我心里会悄悄失落。那种失落不重，却像冬天窗上的一层雾，擦掉了，过一会儿又浮上来。</p><p class="">去年冬天，我们的关系又慢慢暖起来。我坐公交车到你楼下，你家附近的马路边，几株腊梅开了，淡黄的花朵缀在枝头，风一吹，香气就一阵一阵飘过来。你还笑我穿黑色羽绒服——这件事我可记得清清楚楚。那是第二个冬天，也是我记忆里很亮的一个冬天。</p><p class="">今年冬天，我们走得更近了。虽然今年秋游前有些小波折，但那些迟来的心里话，让我们把关系说清楚了。听你说有决心和我一起考高中，我真的很感动。那一刻我忽然觉得，未来不再只是一个模糊的词，而是可以和你一起努力的方向。</p><p class="">很高兴能认识你。你直率、自由，像风一样坦荡，也像光一样明亮。我相信我们会有美好的未来。这个世界上，两个人能相遇、相知、彼此喜欢，多么难得。我喜欢你，也不想只做初中三年的同学、最后留下遗憾。所以我想好好珍惜这个机会，把每一个平凡的日子，都过得认真一点。</p><p class="">生日快乐，涵盈。愿新的一岁，你依然自由、明亮，也愿我们并肩走过更多个冬天。</p><p class="">——想陪你过每一个生日的人</p></div></noscript>
+  </section>
+
+  <!-- 05b · tear —— 把信揉碎（桌面按住纸团 / 触屏随滚动） -->
+  <section class="tear" id="tear" aria-label="把信揉碎">
+  </section>
+
+  <!-- 06 · press -->
+  <section class="press" id="press">
+    <div class="press-stage">
+      <div class="press-dark">
+        <span class="press-ghost latin" aria-hidden="true">MMXXVI</span>
+        <p class="mono">06 / The Press</p>
+        <span class="press-rule" aria-hidden="true"></span>
+        <p class="mono">Ink meets paper, once</p>
+      </div>
+      <div class="press-invert">
+        <div class="press-inner">
+          <span class="seal-sq" aria-hidden="true">盈</span>
+          <h2 class="press-line">生日快乐，<br>沈涵盈。</h2>
+          <p class="mono press-meta">第 840 天 · A Private Edition · 001 / 001</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 07 · outro -->
+  <section class="scene outro" id="outro">
+    <canvas id="embers" aria-hidden="true"></canvas>
+
+    <div class="outro-inner">
+      <div class="outro-candles" aria-hidden="true">
+        <div class="candle mini">
+          <span class="c-glow"></span>
+          <span class="flame-wrap"><span class="flame"><span class="core"></span></span></span>
+          <span class="wick"></span>
+          <span class="wax"></span>
+        </div>
+        <div class="candle mini">
+          <span class="c-glow"></span>
+          <span class="flame-wrap"><span class="flame"><span class="core"></span></span></span>
+          <span class="wick"></span>
+          <span class="wax"></span>
+        </div>
+      </div>
+
+      <h2 class="outro-line">生日快乐，<span class="thin">涵盈</span></h2>
+      <p class="outro-meta">
+        <span>谈尧 · 认识你的第 840 天</span>
+        <span class="latin">For the next year, and the one after that.</span>
+      </p>
+
+      <button class="relight" id="relight" data-cursor="relight">
+        <i data-lucide="flame" aria-hidden="true"></i>
+        <span>再点一次蜡烛</span>
+      </button>
+    </div>
+
+    <footer class="foot mono">
+      <span>Made slowly, on purpose</span>
+      <span class="sep"></span>
+      <span>S.H.Y × T.Y</span>
+    </footer>
+    <a class="backtop mono" href="#gate" id="backtop">回到开头 <i data-lucide="arrow-up" aria-hidden="true"></i></a>
+  </section>
+
+
+  <!-- music pill + mood nav -->
+  <button class="music-pill" id="musicPill" type="button" aria-label="音乐《感官过载》开关" aria-pressed="false">
+    <span class="mp-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+    <span class="mp-text">感官过载</span>
+    <span class="mp-sep" aria-hidden="true"></span>
+    <span class="mp-state" id="mpState">On air</span>
+  </button>
+  <nav class="moodbar" id="moodbar" aria-label="章节导航"></nav>
+
+</main>
+
+<script src="assets/vendor/gsap.min.js"></script>
+<script src="assets/vendor/ScrollTrigger.min.js"></script>
+<script src="assets/vendor/lenis.min.js"></script>
+<script src="assets/icons.js"></script>
+
+<script>
+(function () {
+  'use strict';
+
+  var html = document.documentElement;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var fineMQ = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var reduce = reduceMQ.matches;
+  var fine = fineMQ.matches;
+  var coarse = window.matchMedia('(pointer: coarse)').matches;
+
+  if (reduce) html.classList.add('reduce');
+
+  if (window.lucide && window.lucide.createIcons) {
+    window.lucide.createIcons({ attrs: { 'stroke-width': 1.5 } });
+  }
+
+  if (!window.gsap || !window.ScrollTrigger) {
+    html.classList.remove('js');
+    html.classList.add('reduce');
+    return;
+  }
+
+  html.classList.toggle('no-hold', !fine);
+
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
+
+  document.body.classList.toggle('cursor-on', fine && !reduce);
+
+  var lenis = null;
+  if (!reduce && window.Lenis) {
+    lenis = new Lenis({ lerp: 0.085, smoothWheel: true, syncTouch: false });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
+  }
+
+  /* ---------- cursor ---------- */
+  (function initCursor() {
+    if (!fine || reduce) return;
+    var c = $('.cursor');
+    if (!c) return;
+    var mx = window.innerWidth / 2, my = window.innerHeight / 2;
+    var cx = mx, cy = my;
+    window.addEventListener('mousemove', function (e) { mx = e.clientX; my = e.clientY; }, { passive: true });
+    gsap.ticker.add(function () {
+      cx += (mx - cx) * 0.22;
+      cy += (my - cy) * 0.22;
+      c.style.transform = 'translate3d(' + cx.toFixed(2) + 'px,' + cy.toFixed(2) + 'px,0)';
+    });
+    $$('a,button,[data-cursor]').forEach(function (el) {
+      el.addEventListener('mouseenter', function () { c.classList.add('is-hot'); });
+      el.addEventListener('mouseleave', function () { c.classList.remove('is-hot'); });
+    });
+    document.addEventListener('pointerdown', function () { c.classList.add('is-down'); });
+    document.addEventListener('pointerup', function () { c.classList.remove('is-down'); });
+  })();
+
+  /* ---------- gate ---------- */
+  var gateDone = false;
+  var nameInked = $('#nameInked');
+  var gnEdge = $('#gnEdge');
+  var candle = $('#candle');
+  var skip = $('#skip');
+  var gatePulse = null;
+
+  function lock() {
+    html.classList.add('locked');
+    if (lenis) lenis.stop();
+  }
+  function unlock() {
+    html.classList.remove('locked');
+    if (lenis) lenis.start();
+    ScrollTrigger.refresh();
+  }
+
+  function openGate(instant) {
+    if (gateDone) return;
+    gateDone = true;
+    var w = nameInked ? nameInked.getBoundingClientRect().width : 0;
+    if (gatePulse) gatePulse.kill();
+
+    if (instant) {
+      gsap.set('.gate .flame-wrap', { opacity: 0 });
+      gsap.set('.gate .c-glow', { opacity: 0 });
+      gsap.set(nameInked, { clipPath: 'inset(0 0% -4% 0)' });
+      gsap.set('.gate-note p', { color: 'rgba(237,227,210,.86)' });
+      gsap.set('.scroll-cue', { opacity: 1 });
+      gsap.set('.gate-hint', { opacity: 0 });
+      unlock();
+    } else {
+      var tl = gsap.timeline();
+      tl.call(unlock, null, 1.8);
+      tl.to('.gate .flame-wrap', { scaleY: 0, scaleX: 0.35, opacity: 0, duration: 0.24, ease: 'power2.in' }, 0)
+        .to('.gate .c-glow', { opacity: 0, duration: 1.0, ease: 'power1.out' }, 0)
+        .to('.gate .smoke', { opacity: 0.5, duration: 0.4 }, 0.12)
+        .to('.gate .smoke', { y: -150, scale: 1.7, opacity: 0, duration: 2.4, ease: 'power1.out', stagger: 0.16 }, 0.12)
+        .to('#ember', { opacity: 0.9, duration: 0.5, ease: 'power2.out' }, 0.55)
+        .to('#ember', { opacity: 0.45, duration: 1.1, yoyo: true, repeat: 3, ease: 'sine.inOut' }, 1.05)
+        .to('#dip', { opacity: 0.5, duration: 0.3, yoyo: true, repeat: 1, ease: 'sine.inOut' }, 0.02)
+        .to('.gate-hint', { opacity: 0, duration: 0.4 }, 0.1)
+        .to(nameInked, { clipPath: 'inset(0 0% -4% 0)', duration: 1.25, ease: 'power2.inOut' }, 0.52)
+        .to(gnEdge, { x: w, duration: 1.25, ease: 'power2.inOut' }, 0.52)
+        .to(gnEdge, { opacity: 0, duration: 0.3 }, 1.75)
+        .to('.gate-note p', { color: 'rgba(237,227,210,.86)', duration: 0.9 }, 1.0)
+        .to('.scroll-cue', { opacity: 1, duration: 0.7 }, 1.65);
+    }
+
+    gateDone = true;
+    if (candle) { candle.disabled = true; candle.classList.add('is-out'); candle.setAttribute('aria-label', '蜡烛已熄灭'); }
+    if (skip) skip.classList.remove('on');
+    html.classList.add('blown');
+  }
+
+  if (candle) {
+    candle.addEventListener('click', function () { openGate(false); });
+  }
+  if (skip) {
+    skip.addEventListener('click', function () { openGate(true); });
+  }
+  document.addEventListener('keydown', function (e) {
+    if (gateDone) return;
+    if (e.target && e.target.closest && e.target.closest('a,button')) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openGate(false);
+    }
+  });
+
+  window.setTimeout(function () { if (!gateDone && skip) skip.classList.add('on'); }, 8000);
+
+  /* ---------- preloader ---------- */
+  function startGateIdle() {
+    if (reduce) return;
+    gsap.from('.gate-top', { opacity: 0, duration: 1, ease: 'power2.out' });
+    gsap.from('.gn.emboss', { yPercent: 10, opacity: 0, duration: 1.4, ease: 'power3.out' });
+    gsap.from('.gate-sub', { opacity: 0, y: 12, duration: 1.1, ease: 'power3.out', delay: 0.2 });
+    gsap.from('.gate-note', { opacity: 0, duration: 1.2, ease: 'power2.out', delay: 0.3 });
+    gsap.from('.gate-hint', { opacity: 0, duration: 1, ease: 'power2.out', delay: 0.6 });
+  }
+
+  function initFlame() {
+    if (reduce) return;
+    var tl = gsap.timeline({ repeat: -1, yoyo: true });
+    tl.to('.flame', { skewX: 2.5, scaleY: 1.06, duration: 0.8, ease: 'sine.inOut' })
+      .to('.flame', { skewX: -2, scaleY: 0.95, duration: 1.0, ease: 'sine.inOut' })
+      .to('.flame', { skewX: 1, scaleY: 1.03, duration: 0.7, ease: 'sine.inOut' });
+    gatePulse = gsap.to('.gate .c-glow', { opacity: 0.72, scale: 1.05, duration: 2.4, yoyo: true, repeat: -1, ease: 'sine.inOut' });
+    gsap.to('.mini .c-glow', { opacity: 0.66, scale: 1.06, duration: 2.1, yoyo: true, repeat: -1, ease: 'sine.inOut', stagger: 0.4 });
+  }
+
+  var pre = $('#preloader');
+  if (pre && !reduce) {
+    lock();
+    var o = { v: 0 };
+    var num = $('#plCount');
+    var bar = $('#plBar');
+    gsap.to(o, {
+      v: 100, duration: 1.05, ease: 'power2.inOut',
+      onUpdate: function () {
+        if (num) num.textContent = String(Math.round(o.v)).padStart(2, '0');
+        if (bar) bar.style.transform = 'scaleX(' + (o.v / 100) + ')';
+      },
+      onComplete: function () {
+        gsap.to(pre, {
+          clipPath: 'inset(0 0 100% 0)', duration: 0.75, ease: 'power4.inOut',
+          onComplete: function () { pre.remove(); }
+        });
+        startGateIdle();
+        initFlame();
+      }
+    });
+  } else {
+    if (pre) pre.remove();
+    if (reduce) { openGate(true); } else { startGateIdle(); initFlame(); }
+  }
+
+  if (reduce) {
+    // never lock the page when motion is reduced
+    html.classList.remove('locked');
+  }
+
+  /* ---------- seam ---------- */
+  (function setupSeam() {
+    var btn = $('#seamBtn');
+    if (!btn) return;
+
+    if (reduce) {
+      $$('.seam-name i').forEach(function (i) { i.style.transform = 'none'; });
+      btn.setAttribute('aria-expanded', 'true');
+      return;
+    }
+
+    var shen = $$('.seam-name.thin i');
+    var tan = $$('.seam-name.bold i');
+    var d = function () {
+      return parseFloat(getComputedStyle(shen[0]).fontSize) * 0.34;
+    };
+
+    var tl = gsap.timeline({ paused: true });
+    tl.to('.seam-slot', { clipPath: 'inset(0 0% 0 0%)', duration: 0.95, ease: 'power3.inOut' }, 0)
+      .to('.seam-beam', { opacity: 1, duration: 0.6, ease: 'power2.out' }, 0)
+      .to(shen, { x: function () { return -d(); }, duration: 0.9, ease: 'power3.out', stagger: 0.055 }, 0.02)
+      .to(tan, { x: d, duration: 0.9, ease: 'power3.out', stagger: 0.055 }, 0.02);
+
+    var stage = $('.seam-stage');
+    tl.eventCallback('onUpdate', function () {
+      if (stage) stage.classList.toggle('is-open', tl.progress() > 0.08);
+    });
+
+    var heldAt = 0;
+    var lockTimer = null;
+    var hintTimer = null;
+
+    function play() {
+      window.clearTimeout(lockTimer);
+      tl.play();
+      btn.classList.add('is-held');
+      btn.setAttribute('aria-expanded', 'true');
+    }
+    function close() {
+      tl.reverse();
+      btn.classList.remove('is-held');
+      btn.setAttribute('aria-expanded', 'false');
+      var hint = $('.seam-hint .hold');
+      if (hint) hint.textContent = '按住，别放 · Hold';
+    }
+
+    btn.addEventListener('pointerdown', function (e) {
+      try { btn.setPointerCapture(e.pointerId); } catch (err) {}
+      heldAt = performance.now();
+      play();
+      hintTimer = window.setTimeout(function () {
+        var hint = $('.seam-hint .hold');
+        if (hint && btn.classList.contains('is-held')) hint.textContent = '可以松手了 · Let go';
+      }, 8000);
+    });
+
+    function release() {
+      if (!heldAt) return;
+      var held = performance.now() - heldAt;
+      heldAt = 0;
+      window.clearTimeout(hintTimer);
+      if (held >= 220) {
+        close();
+      } else {
+        lockTimer = window.setTimeout(close, 3000);
+      }
+    }
+
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', release);
+    window.addEventListener('blur', release);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) release(); });
+
+    btn.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        if (!heldAt) { heldAt = performance.now(); play(); }
+      }
+    });
+    btn.addEventListener('keyup', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') release();
+    });
+
+    // touch devices: the sticky section is two screens tall, scroll drives the same timeline
+    ScrollTrigger.addEventListener('refreshInit', function () {
+      if (tl.progress() === 0) tl.invalidate();
+    });
+
+    if (!fine) {
+      ScrollTrigger.create({
+        trigger: '#seam',
+        start: 'top top',
+        end: 'bottom bottom',
+        onUpdate: function (self) {
+          var p = (self.progress - 0.34) / 0.46;
+          p = Math.max(0, Math.min(1, p));
+          tl.progress(p);
+          btn.classList.toggle('is-held', p > 0.05);
+        }
+      });
+    }
+  })();
+
+  /* ---------- scroll scenes ---------- */
+  function setupScroll() {
+    if (reduce) return;
+
+    gsap.to('.progress i', {
+      scaleY: 1, ease: 'none',
+      scrollTrigger: { trigger: document.body, start: 'top top', end: 'bottom bottom', scrub: 0.3 }
+    });
+
+    $$('.ln').forEach(function (el) {
+      gsap.fromTo(el,
+        { clipPath: 'inset(0 100% 0 0)' },
+        {
+          clipPath: 'inset(0 0% 0 0)', duration: 1.15, ease: 'power3.inOut',
+          scrollTrigger: { trigger: el, start: 'top 86%', once: true }
+        });
+    });
+
+    gsap.to('.marquee-track', {
+      xPercent: -50, ease: 'none',
+      scrollTrigger: { trigger: '#marquee', start: 'top bottom', end: 'bottom top', scrub: 1 }
+    });
+
+    gsap.from('.b-name.thin', {
+      xPercent: -14, ease: 'none',
+      scrollTrigger: { trigger: '#baseline', start: 'top bottom', end: 'bottom top', scrub: 0.8 }
+    });
+    gsap.from('.b-name.bold', {
+      xPercent: 14, ease: 'none',
+      scrollTrigger: { trigger: '#baseline', start: 'top bottom', end: 'bottom top', scrub: 0.8 }
+    });
+    gsap.from('.b-rule', {
+      scaleX: 0, transformOrigin: 'left center', ease: 'none',
+      scrollTrigger: { trigger: '#baseline', start: 'top bottom', end: 'bottom top', scrub: 0.8 }
+    });
+
+    gsap.set('.letter-body p', { clipPath: 'inset(0 0 100% 0)' });
+    gsap.to('.letter-body p', {
+      clipPath: 'inset(0 0 0% 0)', duration: 1.1, ease: 'power3.out', stagger: 0.09,
+      scrollTrigger: { trigger: '.paper-card', start: 'top 74%', once: true }
+    });
+    gsap.from('.seal-round', {
+      scale: 1.7, rotation: 9, opacity: 0, duration: 0.9, ease: 'back.out(2)',
+      scrollTrigger: { trigger: '.paper-card', start: 'top 62%', once: true }
+    });
+
+    var pressTl = gsap.timeline({
+      scrollTrigger: { trigger: '#press', start: 'top top', end: 'bottom bottom', scrub: 0.6 }
+    });
+    pressTl
+      .fromTo('.press-invert',
+        { clipPath: 'inset(100% 0 0 0)' },
+        { clipPath: 'inset(0% 0 0 0)', duration: 1, ease: 'power2.inOut' })
+      .to('.press-invert', { clipPath: 'inset(0 0 100% 0)', duration: 1, ease: 'power2.inOut' }, '+=0.55');
+
+    gsap.from('.seal-sq', {
+      scale: 2.6, opacity: 0, duration: 0.55, ease: 'back.out(2)',
+      scrollTrigger: { trigger: '#press', start: 'top 30%', once: true }
+    });
+
+    gsap.from('.outro-line', {
+      yPercent: 26, opacity: 0, duration: 1.2, ease: 'power3.out',
+      scrollTrigger: { trigger: '#outro', start: 'top 62%', once: true }
+    });
+    gsap.from('.outro-meta', {
+      opacity: 0, y: 10, duration: 1, ease: 'power2.out',
+      scrollTrigger: { trigger: '#outro', start: 'top 55%', once: true }
+    });
+  }
+
+  /* ---------- embers ---------- */
+  function initEmbers() {
+    var canvas = $('#embers');
+    if (!canvas || reduce) return;
+    var ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    var W = 0, H = 0, dpr = 1, parts = [], raf = null, running = false, visible = false;
+
+    function size() {
+      var r = canvas.getBoundingClientRect();
+      W = Math.max(1, r.width);
+      H = Math.max(1, r.height);
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(W * dpr);
+      canvas.height = Math.floor(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function spawn() {
+      if (parts.length > 58) return;
+      parts.push({
+        x: W * 0.5 + (Math.random() - 0.5) * W * 0.55,
+        y: H + 10,
+        vy: -(0.35 + Math.random() * 0.95),
+        vx: (Math.random() - 0.5) * 0.45,
+        r: 0.6 + Math.random() * 1.7,
+        a: 0.15 + Math.random() * 0.55,
+        life: 0,
+        max: 260 + Math.random() * 320,
+        wob: Math.random() * 6.28
+      });
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, W, H);
+      if (parts.length < 58) spawn();
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        p.life++;
+        p.y += p.vy;
+        p.x += p.vx + Math.sin((p.life + p.wob) * 0.03) * 0.28;
+        var k = 1 - p.life / p.max;
+        if (k <= 0 || p.y < -30) { parts.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.a * k);
+        ctx.fillStyle = k > 0.55 ? '#F7CE90' : '#E9A94C';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r * (0.55 + k * 0.65), 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      raf = window.requestAnimationFrame(tick);
+    }
+
+    size();
+    window.addEventListener('resize', size);
+
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { visible = e.isIntersecting; });
+        sync();
+      }, { threshold: 0.02 });
+      io.observe(canvas);
+    } else {
+      visible = true;
+    }
+
+    function sync() {
+      var shouldRun = visible && !document.hidden;
+      if (shouldRun && !running) { running = true; tick(); }
+      if (!shouldRun && running) { running = false; window.cancelAnimationFrame(raf); }
+    }
+    document.addEventListener('visibilitychange', sync);
+  }
+
+  /* ---------- relight ---------- */
+  var relight = $('#relight');
+  if (relight && !reduce) {
+    relight.addEventListener('click', function () {
+      gsap.fromTo('.outro .flame-wrap',
+        { scaleY: 0.15, opacity: 0 },
+        { scaleY: 1, opacity: 1, duration: 0.9, ease: 'elastic.out(1, 0.6)', stagger: 0.12 });
+      gsap.fromTo('.outro .c-glow', { opacity: 0 }, { opacity: 0.7, duration: 1.2, ease: 'power2.out' });
+      gsap.fromTo('.outro-inner', { scale: 0.995 }, { scale: 1, duration: 1, ease: 'power2.out' });
+      gsap.to('.outro', { backgroundColor: 'rgba(233,169,76,0.035)', duration: 0.5, yoyo: true, repeat: 1, ease: 'sine.inOut' });
+    });
+  }
+
+  var backtop = $('#backtop');
+  if (backtop) {
+    backtop.addEventListener('click', function (e) {
+      e.preventDefault();
+      var top = 0;
+      if (lenis) lenis.scrollTo(top, { duration: 1.8 });
+      else window.scrollTo({ top: top, behavior: reduce ? 'auto' : 'smooth' });
+    });
+  }
+
+  /* ---------- boot ---------- */
+  function boot() {
+    initEmbers();
+    setupScroll();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(function () { ScrollTrigger.refresh(); });
+    }
+    window.setTimeout(function () { ScrollTrigger.refresh(); }, 1200);
+  }
+
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', boot);
+
+  reduceMQ.addEventListener('change', function (e) {
+    if (e.matches) html.classList.add('reduce');
+    else html.classList.remove('reduce');
+    ScrollTrigger.refresh();
+  });
+
+  var lastW = window.innerWidth, rzTimer = null;
+  window.addEventListener('resize', function () {
+    if (window.innerWidth === lastW) return;
+    lastW = window.innerWidth;
+    window.clearTimeout(rzTimer);
+    rzTimer = window.setTimeout(function () { ScrollTrigger.refresh(); }, 200);
+  });
+})();
+</script>
+
+<script type="application/json" id="letterData">[{"text": "涵盈：", "cls": "salutation"}, {"text": "生日快乐！今天是我们认识的第840天。初中三年像一本翻得很快的书，转眼已到尾声。借着这个日子，我想把平时难以开口的话，认真写给你。"}, {"text": "还记得吗？那个微凉的秋日，我们第一次目光相遇。那时我们都还带着几分懵懂，可就是那一眼，像有风轻轻掠过心湖，让我心里生出一种说不清的感觉——美好的、令人向往的、让人心动的。后来我常想，也许很多故事，都是从一次不经意的对视开始的。"}, {"text": "几个月后，我们约在铺着薄薄一层落叶的马路上散步。那是我第一次和女生独处，紧张得手心冒汗。可一见到你，所有不安都散了。落叶在脚下沙沙作响，那是我们一起走过的第一个冬天。"}, {"text": "再后来，不知怎么，我们渐渐少了交集，话也少了。看到你和其他同学玩得开心，我心里会悄悄失落。那种失落不重，却像冬天窗上的一层雾，擦掉了，过一会儿又浮上来。"}, {"text": "去年冬天，我们的关系又慢慢暖起来。我坐公交车到你楼下，你家附近的马路边，几株腊梅开了，淡黄的花朵缀在枝头，风一吹，香气就一阵一阵飘过来。你还笑我穿黑色羽绒服——这件事我可记得清清楚楚。那是第二个冬天，也是我记忆里很亮的一个冬天。"}, {"text": "今年冬天，我们走得更近了。虽然今年秋游前有些小波折，但那些迟来的心里话，让我们把关系说清楚了。听你说有决心和我一起考高中，我真的很感动。那一刻我忽然觉得，未来不再只是一个模糊的词，而是可以和你一起努力的方向。"}, {"text": "很高兴能认识你。你直率、自由，像风一样坦荡，也像光一样明亮。我相信我们会有美好的未来。这个世界上，两个人能相遇、相知、彼此喜欢，多么难得。我喜欢你，也不想只做初中三年的同学、最后留下遗憾。所以我想好好珍惜这个机会，把每一个平凡的日子，都过得认真一点。"}, {"text": "生日快乐，涵盈。愿新的一岁，你依然自由、明亮，也愿我们并肩走过更多个冬天。", "cls": "sign"}, {"text": "——想陪你过每一个生日的人", "cls": "sig"}]</script>
+<audio id="bgm" preload="auto" loop playsinline src="assets/audio/sense-overload.mp3"></audio>
+<script src="assets/app.js"></script>
+</body>
+</html>

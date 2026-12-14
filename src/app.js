@@ -1,0 +1,1202 @@
+/* ==========================================================
+   ADD-ON LAYER —— 信 · 揉碎 · 音乐（运行在模板脚本之后）
+   ========================================================== */
+(function () {
+  'use strict';
+
+  var html = document.documentElement;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var lerp = function (a, b, t) { return a + (b - a) * t; };
+  var sstep = function (e0, e1, x) { var t = clamp((x - e0) / (e1 - e0), 0, 1); return t * t * (3 - 2 * t); };
+  var sm01 = function (t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  var eoc = function (t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); };
+  var eio = function (t) { t = clamp(t, 0, 1); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+
+  var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var fineMQ = window.matchMedia('(hover: hover) and (pointer: fine)');
+  var reduce = reduceMQ.matches;
+  var fine = fineMQ.matches;
+
+  var hasGsap = !!(window.gsap && window.ScrollTrigger);
+  var gsap = window.gsap;
+  var ScrollTrigger = window.ScrollTrigger;
+
+  html.classList.add('js');
+  if (reduce || !hasGsap) html.classList.add('reduce');
+  html.classList.add(hasGsap && !reduce ? 'gsap-on' : 'no-gsap');
+
+  var lenis = null;
+  if (hasGsap && !reduce && window.Lenis) {
+    lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true, syncTouch: false });
+    lenis.on('scroll', ScrollTrigger.update);
+    gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
+    gsap.ticker.lagSmoothing(0);
+  }
+  function scrollToEl(el) {
+    if (!el) return;
+    if (lenis) lenis.scrollTo(el, { duration: 1.6, easing: function (t) { return 1 - Math.pow(1 - t, 4); } });
+    else window.scrollTo({ top: el.getBoundingClientRect().top + window.pageYOffset, behavior: reduce ? 'auto' : 'smooth' });
+  }
+  function inViewport(el) {
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    return r.top < window.innerHeight && r.bottom > 0;
+  }
+
+  window.setTimeout(function () { document.body.classList.add('chrome-in'); }, 500);
+
+  /* ============================================================
+     1 · MUSIC —— 打开自动播放
+     ============================================================ */
+  (function initMusic() {
+    var audio = $('#bgm');
+    var pill = $('#musicPill');
+    var stateEl = $('#mpState');
+    if (!audio || !pill) return;
+
+    var TARGET = 0.55;
+    var MAXV = 0.92;
+    var blocked = false;
+    var unlockBound = false;
+
+    function volLoop() {
+      var t = audio.currentTime || 0;
+      var desired;
+      if (audio.paused) desired = 0;
+      else desired = TARGET * (1 - sm01((t - 96) / 20));   // 结尾 20s 柔和退场，循环时再回来
+      var k = audio.paused ? 0.22 : 0.05;
+      audio.volume = clamp(audio.volume + (desired - audio.volume) * k, 0, MAXV);
+      window.requestAnimationFrame(volLoop);
+    }
+    window.requestAnimationFrame(volLoop);
+
+    function setState(s) {
+      pill.classList.toggle('is-off', s === 'off');
+      pill.classList.toggle('is-blocked', s === 'blocked');
+      pill.setAttribute('aria-pressed', s === 'on' ? 'true' : 'false');
+      if (stateEl) stateEl.textContent = s === 'on' ? 'On air' : s === 'off' ? 'Paused' : 'Tap to start';
+    }
+
+    function tryPlay() {
+      var pr;
+      try { pr = audio.play(); } catch (e) { pr = null; }
+      if (pr && pr.then) {
+        pr.then(function () {
+          blocked = false;
+          setState('on');
+          bindUnlock(false);
+        }).catch(function () {
+          blocked = true;
+          setState('blocked');
+          bindUnlock(true);
+        });
+      } else {
+        setState('on');
+      }
+    }
+
+    function onFirstGesture() { if (blocked || audio.paused) tryPlay(); }
+    function bindUnlock(on) {
+      if (on && !unlockBound) {
+        unlockBound = true;
+        ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+          window.addEventListener(ev, onFirstGesture, { capture: true, passive: true });
+        });
+      } else if (!on && unlockBound) {
+        unlockBound = false;
+        ['pointerdown', 'keydown', 'touchstart'].forEach(function (ev) {
+          window.removeEventListener(ev, onFirstGesture, { capture: true });
+        });
+      }
+    }
+
+    pill.addEventListener('click', function () {
+      if (audio.paused) tryPlay(); else audio.pause();
+    });
+    audio.addEventListener('play', function () { setState('on'); });
+    audio.addEventListener('pause', function () { if (!blocked) setState('off'); });
+
+    if ('mediaSession' in navigator) {
+      try {
+        navigator.mediaSession.metadata = new window.MediaMetadata({
+          title: '感官过载', artist: '生日快乐 · 沈涵盈', album: '001 / 001'
+        });
+        navigator.mediaSession.setActionHandler('play', tryPlay);
+        navigator.mediaSession.setActionHandler('pause', function () { audio.pause(); });
+      } catch (e) {}
+    }
+
+    var m = /[?&]seek=([\d.]+)/.exec(location.search);
+    if (m) {
+      audio.addEventListener('loadedmetadata', function () {
+        try { audio.currentTime = parseFloat(m[1]); } catch (e) {}
+      });
+    }
+
+    // 打开即尝试自动播放；若被浏览器拦截，第一次点击 / 按键会立刻接上
+    var kicked = false;
+    function kick() { if (kicked) return; kicked = true; tryPlay(); }
+    if (audio.readyState >= 2) window.setTimeout(kick, 60);
+    else audio.addEventListener('canplaythrough', function () { window.setTimeout(kick, 60); }, { once: true });
+    window.setTimeout(kick, 1500);
+
+    window.__music = { audio: audio, tryPlay: tryPlay, get blocked() { return blocked; } };
+  })();
+
+  /* ============================================================
+     2 · LIGHTBOX —— 单句放大（点击纸片 / 纸团）
+     ============================================================ */
+  var data = [];
+  try { data = JSON.parse($('#letterData').textContent); } catch (e) { data = []; }
+
+  var LIGHTBOX_SPEC = [
+    { idx: [0, 1], no: 'i', note: 'The opening · 认识的第 840 天' },
+    { idx: [2], no: 'ii', note: 'The first glance · 微凉的秋日' },
+    { idx: [3], no: 'iii', note: 'The first winter · 落叶沙沙作响' },
+    { idx: [4], no: 'iv', note: 'The fog on the glass · 冬天窗上的雾' },
+    { idx: [5], no: 'v', note: 'The winter of 腊梅 · 黑色羽绒服' },
+    { idx: [6], no: 'vi', note: 'This winter · 一起考高中' },
+    { idx: [7], no: 'vii', note: 'The confession · 我很喜欢你' },
+    { idx: [8, 9], no: 'viii', note: null } // 祝福 + 落款
+  ];
+
+  function specText(spec) {
+    return spec.idx.map(function (i) { return data[i] ? data[i].text : ''; }).filter(Boolean);
+  }
+
+  var lbox = null, lboxNo = null, lboxQuote = null, lboxNote = null, lboxFig = null, lboxCur = 0, lboxOpen = false;
+  function buildLbox() {
+    lbox = document.createElement('div');
+    lbox.className = 'lbox';
+    lbox.id = 'lbox';
+    lbox.setAttribute('role', 'dialog');
+    lbox.setAttribute('aria-modal', 'true');
+    lbox.innerHTML =
+      '<button class="lb-nav lb-prev" type="button" aria-label="上一句"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+      '<figure>' +
+        '<button class="lb-x" type="button" aria-label="关闭">✕</button>' +
+        '<div class="lb-no"><span></span><b></b></div>' +
+        '<blockquote></blockquote>' +
+        '<figcaption></figcaption>' +
+      '</figure>' +
+      '<button class="lb-nav lb-next" type="button" aria-label="下一句"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 5l7 7-7 7"/></svg></button>';
+    document.body.appendChild(lbox);
+    lboxNo = $('.lb-no', lbox);
+    lboxQuote = $('blockquote', lbox);
+    lboxNote = $('figcaption', lbox);
+    lboxFig = $('figure', lbox);
+
+    lbox.addEventListener('click', function (e) {
+      if (e.target.closest('figure') && !e.target.closest('.lb-x')) return;
+      closeLbox();
+    });
+    $('.lb-x', lbox).addEventListener('click', closeLbox);
+    $('.lb-prev', lbox).addEventListener('click', function (e) { e.stopPropagation(); stepLbox(-1); });
+    $('.lb-next', lbox).addEventListener('click', function (e) { e.stopPropagation(); stepLbox(1); });
+    document.addEventListener('keydown', function (e) {
+      if (!lboxOpen) return;
+      if (e.key === 'Escape') closeLbox();
+      if (e.key === 'ArrowLeft') stepLbox(-1);
+      if (e.key === 'ArrowRight') stepLbox(1);
+    });
+  }
+  function stepLbox(d) { showLbox((lboxCur + d + LIGHTBOX_SPEC.length) % LIGHTBOX_SPEC.length, true); }
+  function showLbox(i, swap) {
+    if (!lbox) buildLbox();
+    lboxCur = i;
+    var spec = LIGHTBOX_SPEC[i];
+    var ps = specText(spec);
+    lboxNo.firstElementChild.textContent = 'A Letter · ' + (i + 1) + ' / ' + LIGHTBOX_SPEC.length;
+    lboxNo.lastElementChild.textContent = spec.no;
+    lboxQuote.innerHTML = '';
+    ps.forEach(function (t, k) {
+      var p = document.createElement('p');
+      p.style.margin = k ? '.85em 0 0' : '0';
+      p.textContent = t;
+      lboxQuote.appendChild(p);
+    });
+    lboxNote.textContent = spec.note || '— 想陪你过每一个生日的人';
+    lbox.classList.add('on');
+    lboxOpen = true;
+    if (lenis) lenis.stop();
+    if (hasGsap && !reduce && swap) {
+      gsap.fromTo(lboxQuote, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: 0.45, ease: 'power2.out', overwrite: 'auto' });
+    }
+  }
+  function closeLbox() {
+    if (!lbox) return;
+    lbox.classList.remove('on');
+    lboxOpen = false;
+    if (lenis && !lboxOpen) lenis.start();
+  }
+  window.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && lboxOpen) { /* handled above */ }
+  });
+
+  /* ============================================================
+     3 · LETTER STACK —— 05 · 九张纸片
+     ============================================================ */
+  var letterSection = $('#letter');
+  var frags = [];
+  var letterMode = 'stack'; // 'stack' | 'flow'
+  var letterBuilt = false;
+  var dragSuppressClick = false;
+
+  // 8 张纸片：1 张居中（第 7 句 · 表白），7 张环绕
+  var SLOTS = [
+    { x: -0.76, y: -0.60, r: 6.5 },
+    { x: 0.00, y: -1.02, r: -2.5 },
+    { x: 0.78, y: -0.58, r: -7 },
+    { x: 0.94, y: 0.20, r: 4 },
+    { x: 0.46, y: 0.86, r: -5.5 },
+    { x: -0.48, y: 0.86, r: 5 },
+    { x: 0.00, y: 0.04, r: 0 },      // 中央 · 表白
+    { x: -0.94, y: 0.14, r: -4 }
+  ];
+  var CENTER_SPEC = 6;
+
+  function buildLetter() {
+    if (letterBuilt) return;
+    var root = letterSection;
+    if (!root || !data.length) return;
+    letterBuilt = true;
+
+    var stage = document.createElement('div');
+    stage.className = 'letter-stage';
+
+    var cue = document.createElement('div');
+    cue.className = 'letter-cue';
+    cue.innerHTML = '<span class="mono lc-txt">05 / A Letter · 八张纸片，一封信</span><span class="latin">click one, read it whole</span>';
+    stage.appendChild(cue);
+
+    LIGHTBOX_SPEC.forEach(function (spec, si) {
+      var el = document.createElement('article');
+      el.className = 'frag' + (si === CENTER_SPEC ? ' frag--center' : '');
+      el.tabIndex = 0;
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', '第 ' + (si + 1) + ' 句 · 点开细读');
+      el.dataset.spec = si;
+      var head = document.createElement('div');
+      head.className = 'frag-no';
+      head.innerHTML = '<b>' + spec.no + '</b><span>' + (si + 1) + ' / ' + LIGHTBOX_SPEC.length + '</span>';
+      el.appendChild(head);
+      spec.idx.forEach(function (pi) {
+        var d = data[pi]; if (!d) return;
+        var p = document.createElement('p');
+        if (d.cls === 'salutation') p.className = 'sal';
+        if (d.cls === 'sign') p.style.fontWeight = '900';
+        p.textContent = d.text;
+        el.appendChild(p);
+      });
+      stage.appendChild(el);
+      frags.push({ el: el, spec: si, x: 0, y: 0, rot: 0, relX: SLOTS[si].x, relY: SLOTS[si].y, userMoved: false });
+    });
+
+    var seal = document.createElement('span');
+    seal.className = 'seal-float';
+    seal.setAttribute('aria-hidden', 'true');
+    seal.textContent = '尧';
+    stage.appendChild(seal);
+
+    root.innerHTML = '';
+    root.appendChild(stage);
+    root.dataset.built = '1';
+
+    layoutLetter();
+    bindFragments();
+
+    if (hasGsap && !reduce && letterMode === 'stack') {
+      frags.forEach(function (f) { gsap.set(f.el, { opacity: 0 }); });
+      var shown = false;
+      var show = function () { if (shown) return; shown = true; entrance(); };
+      var check = function () {
+        var r = root.getBoundingClientRect();
+        if (r.top < window.innerHeight * 0.66 && r.bottom > 0) show();
+      };
+      window.addEventListener('scroll', check, { passive: true });
+      if (lenis) lenis.on('scroll', check);
+      check();
+      if ('IntersectionObserver' in window) {
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (e) { if (e.isIntersecting) { show(); io.disconnect(); } });
+        }, { threshold: 0.12 });
+        io.observe(root);
+      }
+    }
+    if (hasGsap) ScrollTrigger.refresh();
+  }
+
+  function layoutLetter() {
+    var root = letterSection;
+    var stage = $('.letter-stage', root);
+    if (!stage) return;
+    var vw = window.innerWidth;
+    letterMode = (vw < 900 || (!fine && vw < 760) || reduce) ? 'flow' : 'stack';
+    root.classList.toggle('flow', letterMode === 'flow');
+
+    if (letterMode === 'flow') {
+      frags.forEach(function (f) {
+        f.el.style.transform = '';
+        f.el.style.zIndex = '';
+        if (hasGsap && !reduce) gsap.set(f.el, { clearProps: 'transform,opacity' });
+        else f.el.style.opacity = '';
+        f.x = f.y = f.rot = 0;
+      });
+      return;
+    }
+
+    var sh = stage.clientHeight || window.innerHeight;
+    var sw = stage.clientWidth || vw;
+    var ax = clamp(sw / 2 - 195, 110, 520);
+    var ay = clamp(sh / 2 - 150, 80, 262);
+
+    // 先量高度，再做纵向避让（顶部 II / 中央 / 底部）
+    var hs = frags.map(function (f) { return f.el.offsetHeight || 240; });
+    var topLimit = 88 - sh / 2;                 // 标题下方
+    var botLimit = sh / 2 - 40;                 // 底部安全边
+    var y1 = Math.max(SLOTS[1].y * ay, topLimit + hs[1] / 2);          // II 不压标题
+    var y6 = SLOTS[6].y * ay;
+    y6 = Math.max(y6, y1 + hs[1] / 2 + 14 + hs[6] / 2);                // 中央卡在 II 之下
+    y6 = Math.min(y6, botLimit - hs[6] / 2);
+
+    frags.forEach(function (f, i) {
+      var targetX = f.relX * ax;
+      var targetY = f.relY * ay;
+      if (i === 1) targetY = y1;
+      if (i === 6) targetY = y6;
+      if (i === 4 || i === 5) targetY = Math.min(targetY, botLimit - hs[i] / 2);
+      if (i === 2 || i === 3) targetY = Math.min(targetY, botLimit - hs[i] / 2);
+      if (i === 0 || i === 7) targetY = Math.max(Math.min(targetY, botLimit - hs[i] / 2), topLimit + hs[i] / 2 - 220);
+      f.rot = SLOTS[i].r;
+      f.x = targetX; f.y = targetY;
+      if (hasGsap && !reduce) gsap.set(f.el, { xPercent: -50, yPercent: -50, x: targetX, y: targetY, rotation: f.rot, zIndex: i === CENTER_SPEC ? 6 : 2 + (i % 3) });
+      else { f.el.style.transform = 'translate(-50%,-50%) translate(' + targetX + 'px,' + targetY + 'px) rotate(' + f.rot + 'deg)'; }
+    });
+  }
+
+  function entrance() {
+    frags.forEach(function (f, i) {
+      gsap.fromTo(f.el,
+        { opacity: 0, scale: 0.88, xPercent: -50, yPercent: -50, y: f.y + 56, rotation: f.rot + (i % 2 ? 8 : -8) },
+        { opacity: 1, scale: 1, xPercent: -50, yPercent: -50, y: f.y, rotation: f.rot, duration: 1.15, ease: 'power3.out', delay: i * 0.075, overwrite: 'auto' });
+    });
+  }
+
+  function bindFragments() {
+    frags.forEach(function (f) {
+      var el = f.el;
+
+      el.addEventListener('click', function () {
+        if (dragSuppressClick) { dragSuppressClick = false; return; }
+        showLbox(f.spec);
+      });
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showLbox(f.spec); }
+      });
+
+      if (hasGsap && !reduce && fine) {
+        el.addEventListener('pointerenter', function () {
+          if (letterMode !== 'stack') return;
+          el.style.zIndex = 15;
+          gsap.to(el, { x: f.x, y: f.y - 8, scale: 1.045, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
+        });
+        el.addEventListener('pointerleave', function () {
+          if (letterMode !== 'stack') return;
+          el.style.zIndex = f.spec === CENTER_SPEC ? 6 : 2 + (f.spec % 3);
+          gsap.to(el, { x: f.x, y: f.y, scale: 1, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
+        });
+      }
+
+      // 拖动
+      el.addEventListener('pointerdown', function (e) {
+        if (letterMode !== 'stack' || reduce || !fine) return;
+        dragSuppressClick = false;
+        var sx = e.clientX, sy = e.clientY;
+        var ox = f.x, oy = f.y;
+        var moved = 0;
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        el.style.zIndex = 20;
+        if (lenis) lenis.stop();
+
+        function move(ev) {
+          var dx = ev.clientX - sx, dy = ev.clientY - sy;
+          moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
+          if (moved > 5) {
+            var stage = $('.letter-stage', letterSection);
+            var maxX = stage.clientWidth / 2 + 60, maxY = stage.clientHeight / 2 + 60;
+            f.x = clamp(ox + dx, -maxX, maxX);
+            f.y = clamp(oy + dy, -maxY, maxY);
+            gsap.set(el, { x: f.x, y: f.y });
+          }
+        }
+        function up() {
+          el.removeEventListener('pointermove', move);
+          el.removeEventListener('pointerup', up);
+          el.removeEventListener('pointercancel', up);
+          if (lenis) lenis.start();
+          if (moved > 6) {
+            dragSuppressClick = true;
+            f.userMoved = true;
+            var stage = $('.letter-stage', letterSection);
+            var ax = clamp(stage.clientWidth / 2 - 195, 110, 520);
+            var ay = clamp(stage.clientHeight / 2 - 150, 80, 262);
+            f.relX = f.x / ax; f.relY = f.y / ay;
+            gsap.to(el, { rotation: f.rot + (Math.random() - 0.5) * 7, duration: 0.5, ease: 'power2.out', overwrite: 'auto' });
+          }
+          el.style.zIndex = f.spec === 4 ? 6 : 2 + (f.spec % 3);
+        }
+        el.addEventListener('pointermove', move);
+        el.addEventListener('pointerup', up);
+        el.addEventListener('pointercancel', up);
+      });
+    });
+  }
+
+  buildLetter();
+
+  /* ============================================================
+     4 · TEAR —— 把信揉碎
+     ============================================================ */
+  var tearRoot = $('#tear');
+  var tearScroll = null, tearStage = null, tearSkin = null, tearSeal = null, tearRibbons = null,
+      tearCount = null, tearHoldBtn = null, tearRestoreBtn = null, tearDone = null, tearHead = null,
+      tearCut = null, stripWrap = null;
+  var stripCells = [];     // {el, x, y, w, h, cx, cy}
+  var clusters = [];       // 渲染单元
+  var tearProxy = { p: 0 };
+  var tearTween = null;
+  var tearState = 'idle';  // idle | held | done
+  var tearBuilt = false;
+  var tearMode = 'hold';   // hold | scroll
+  var P_BALL = 36;
+  var stripsTotal = 0;
+  var sealDelta = { x: 0, y: 0 };
+  var tearShadow = null, tearCore = null, ballR = 200, ballYv = -30, ballSY = 0.76;
+
+  var TEAR_HTML =
+    '<div class="tear-stage">' +
+      '<p class="tear-kicker mono"><span>05b / The Tear</span><span class="k-rule"></span><span>读完之后</span></p>' +
+      '<div class="tear-done"><p>松手，它又是一整封</p><span class="latin">it was never really torn</span></div>' +
+      '<div class="tear-scroll">' +
+        '<div class="tear-skin" aria-hidden="true"></div>' +
+        '<span class="tear-core" aria-hidden="true"></span>' +
+        '<span class="tear-shadow" aria-hidden="true"></span>' +
+        '<div class="tear-ribbons" aria-hidden="true"></div>' +
+        '<div class="tear-head"><b>05 / A Letter</b><span>001 / 001 · MMXXVI</span></div>' +
+        '<div class="strips" aria-hidden="true"></div>' +
+        '<span class="tear-seal" aria-hidden="true"><span>尧</span></span>' +
+        '<div class="tear-cut" aria-hidden="true"></div>' +
+      '</div>' +
+      '<button class="tear-hold" id="tearHold" type="button">' +
+        '<span class="th-ring" aria-hidden="true"></span>' +
+        '<span class="th-txt"><span class="hold-only">按住 · 把信揉碎</span><span class="scroll-only">继续下滑 · 把信揉碎</span></span>' +
+        '<span class="th-sub">hold — let it go</span>' +
+      '</button>' +
+      '<button class="tear-restore" id="tearRestore" type="button">抚平 · Un-crumple</button>' +
+      '<span class="tear-count mono">已揉碎 <b>00</b> / 00 行</span>' +
+    '</div>';
+
+  function buildTear() {
+    if (!tearRoot) return;
+    if (!tearBuilt) {
+      tearBuilt = true;
+      tearRoot.innerHTML = TEAR_HTML;
+      tearStage = $('.tear-stage', tearRoot);
+      tearScroll = $('.tear-scroll', tearRoot);
+      tearSkin = $('.tear-skin', tearRoot);
+      tearSeal = $('.tear-seal', tearRoot);
+      tearRibbons = $('.tear-ribbons', tearRoot);
+      tearCount = $('.tear-count', tearRoot);
+      tearHoldBtn = $('#tearHold', tearRoot);
+      tearRestoreBtn = $('#tearRestore', tearRoot);
+      tearDone = $('.tear-done', tearRoot);
+      tearHead = $('.tear-head', tearRoot);
+      tearShadow = $('.tear-shadow', tearRoot);
+      tearCore = $('.tear-core', tearRoot);
+      tearCut = $('.tear-cut', tearRoot);
+      stripWrap = $('.strips', tearRoot);
+      bindTear();
+      window.addEventListener('resize', function () {
+        window.clearTimeout(buildTear._rz);
+        buildTear._rz = window.setTimeout(function () {
+          var p = tearProxy.p;
+          rebuildTear();
+          paint(p);
+          if (hasGsap) ScrollTrigger.refresh();
+        }, 240);
+      });
+    }
+    if (tearMode === 'static') { fillStaticTear(); applyStaticTear(); return; }
+    rebuildTear();
+    paint(tearProxy.p);
+    if (hasGsap) ScrollTrigger.refresh();
+  }
+
+  function fillStaticTear() {
+    stripWrap.innerHTML = '';
+    var wrap = document.createElement('div');
+    wrap.className = 'tear-flow';
+    data.forEach(function (d, i) {
+      var p = document.createElement('p');
+      p.className = 'tf-p' + (d.cls ? ' ' + d.cls : '');
+      p.textContent = d.text;
+      wrap.appendChild(p);
+    });
+    stripWrap.appendChild(wrap);
+    var scw = tearScroll.clientWidth || 600;
+    tearScroll.style.setProperty('--padx', clamp(scw * 0.075, 20, 56) + 'px');
+    stripsTotal = data.length;
+  }
+
+  function applyStaticTear() {
+    tearScroll.classList.add('flow');
+    tearScroll.style.transform = '';
+    stripCells = []; clusters = [];
+    tearSkin.style.opacity = '1';
+    if (tearRibbons) tearRibbons.style.opacity = '0';
+    if (tearShadow) tearShadow.style.opacity = '0';
+    if (tearCore) tearCore.style.opacity = '0';
+    fillCount(0);
+  }
+
+  /* ---- 断行测量：Canvas 按字宽精确折行，与 DOM 渲染一一对应 ---- */
+  var mCanvas = document.createElement('canvas');
+  var mCtx = mCanvas.getContext('2d');
+
+  function breakLines(text, fs, weight, ls, maxW) {
+    mCtx.font = weight + ' ' + fs + 'px "Noto Serif SC","Songti SC","SimSun",serif';
+    var lines = [], cur = '', curW = 0;
+    var NO_START = '，。、；：？！）》」』”’…—·';
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      var w = mCtx.measureText(ch).width + ls * fs;
+      if (curW + w > maxW && cur.length && NO_START.indexOf(ch) === -1) {
+        lines.push(cur);
+        cur = ''; curW = 0;
+      }
+      cur += ch; curW += w;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  function layoutRows(fs, lhpx, maxW) {
+    var gapH = lhpx * 0.5;
+    var padX = clamp((tearScroll.clientWidth || 600) * 0.075, 20, 56);
+    var padTop = fs * 2.0;
+    var padBot = fs * 2.1;
+    var rows = [];
+    data.forEach(function (d, pi) {
+      var cls = d.cls || '';
+      var weight = (cls === 'salutation' || cls === 'sign' || cls === 'sig') ? 900 : 400;
+      var ls = cls === 'salutation' ? 0.14 : (cls === 'sign' || cls === 'sig') ? 0.1 : 0.05;
+      var lines = breakLines(d.text, fs, weight, ls, maxW);
+      lines.forEach(function (ln, li) {
+        rows.push({ text: ln, cls: cls, pi: pi, first: li === 0 });
+      });
+    });
+    var y = padTop, cells = [];
+    rows.forEach(function (r, i) {
+      if (i > 0 && rows[i - 1].pi !== r.pi) y += gapH;
+      cells.push({ r: r, top: y, bottom: y + lhpx });
+      y += lhpx;
+    });
+    return { cells: cells, contentH: y + padBot, padX: padX, padTop: padTop };
+  }
+
+  function rebuildTear() {
+    if (!stripWrap) return;
+    stripWrap.innerHTML = '';
+    stripCells = [];
+    clusters = [];
+
+    var vh = window.innerHeight;
+    var vw = window.innerWidth;
+    var scw = tearScroll.clientWidth || Math.min(680, vw * 0.92);
+    var fs = clamp(scw * 0.023, 12.2, 16.4);
+    var lh = 1.95;
+    var lhpx = fs * lh;
+    var padX = clamp(scw * 0.075, 20, 56);
+    var maxW = scw - padX * 2;
+    var MAXH = Math.max(360, vh * 0.70);
+
+    // 太长就收字号重排（迭代，不递归）
+    var lay = layoutRows(fs, lhpx, maxW);
+    var guard = 0;
+    while (lay.contentH > MAXH && fs > 11.6 && guard++ < 8) {
+      fs = Math.max(11.5, fs * Math.max(0.84, Math.sqrt(MAXH / lay.contentH) * 0.985));
+      lhpx = fs * lh;
+      padX = clamp(scw * 0.075, 20, 56);
+      maxW = scw - padX * 2;
+      lay = layoutRows(fs, lhpx, maxW);
+    }
+    var contentH = lay.contentH;
+    padX = lay.padX;
+    var padTop = lay.padTop;
+
+    tearScroll.style.setProperty('--fs', fs + 'px');
+    tearScroll.style.setProperty('--lhpx', lhpx + 'px');
+    tearScroll.style.setProperty('--padx', padX + 'px');
+    tearScroll.style.height = contentH + 'px';
+
+    // 渲染纸绺
+    lay.cells.forEach(function (c) {
+      var el = document.createElement('span');
+      el.className = 'strip' + (c.r.cls ? ' ' + c.r.cls : '');
+      el.textContent = c.r.text;
+      el.style.left = padX + 'px';
+      el.style.top = c.top + 'px';
+      el.style.height = lhpx + 'px';
+      el.style.lineHeight = lhpx + 'px';
+      stripWrap.appendChild(el);
+      stripCells.push({ el: el, top: c.top, bottom: c.bottom, x0: padX, x1: scw - padX });
+    });
+    stripsTotal = stripCells.length;
+
+    // 量宽
+    stripCells.forEach(function (s) {
+      var w = s.el.getBoundingClientRect().width;
+      s.w = w; s.h = lhpx;
+      s.cx = s.x0 + w / 2 - scw / 2;
+      s.cy = (s.top + s.bottom) / 2 - contentH / 2;
+    });
+
+    tearScroll.style.setProperty('--cx', (scw / 2) + 'px');
+    tearScroll.style.setProperty('--cy', (contentH / 2) + 'px');
+    // 封蜡：从右下角落款处出发 → 到纸团中心
+    var sealW = 52;
+    var sealLX = scw - padX * 0.3 - sealW / 2;
+    var sealLY = contentH - fs * 0.5 - sealW / 2;
+    sealDelta.x = scw / 2 - sealLX;
+    sealDelta.y = (contentH / 2 - window.innerHeight * 0.035) - sealLY;
+    tearHead.style.paddingLeft = padX + 'px';
+    tearHead.style.paddingRight = padX + 'px';
+    tearHead.style.top = (padTop * 0.28) + 'px';
+
+    // ---- 分簇 ----
+    var isNarrow = vw < 720;
+    var targetSize = isNarrow ? 1.55 : 1.5;
+    var k = clamp(Math.round(stripsTotal / targetSize), 1, stripsTotal);
+    var sizes = [];
+    var tot = 0;
+    for (var i = 0; i < k; i++) { var s0 = 0.62 + tearRand(i, 11) * 0.76; sizes.push(s0); tot += s0; }
+    var bounds = [];
+    var acc = 0, line = 0;
+    for (var b = 0; b < k; b++) {
+      var n = Math.max(1, Math.round(sizes[b] / tot * stripsTotal));
+      if (b === k - 1) n = stripsTotal - line;
+      if (n <= 0) continue;
+      bounds.push([line, Math.min(stripsTotal, line + n)]);
+      line += n;
+    }
+
+    var R = clamp(Math.min(scw * 0.40, vh * 0.455, 320), 96, 320);
+    var ballY = -vh * 0.035;
+    var ballScaleY = 0.76;
+    ballR = R; ballYv = ballY; ballSY = ballScaleY;
+
+    var cols = isNarrow ? 6 : 8;
+    var rowsN = isNarrow ? 6 : 8;
+
+    bounds.forEach(function (bd, ci) {
+      var cells = stripCells.slice(bd[0], bd[1]);
+      var els = cells.map(function (c) { return c.el; });
+      var top = cells[0].top, bottom = cells[cells.length - 1].bottom;
+      var cy = (top + bottom) / 2 - contentH / 2;
+
+      var ang = ci * 2.39996323 + 0.4;
+      var rad = Math.sqrt((ci + 0.55) / k);
+      var bx = Math.cos(ang) * R * 0.94 * rad + (tearRand(ci, 3) - 0.5) * R * 0.16;
+      var by = Math.sin(ang) * R * ballScaleY * rad + (tearRand(ci, 5) - 0.5) * R * 0.14 + ballY;
+
+      var ang0 = Math.atan2(by - ballY, bx);
+      var tw = (tearRand(ci, 37) - 0.5) * 0.42;          // 切向扭转
+      var rr = (tearRand(ci, 47) - 0.5) * 0.14;          // 轻微径向
+      var tOff = (tearRand(ci, 83) - 0.5) * R * 0.30;    // 落点沿切向错开，避免整齐对心
+      var offX = -Math.sin(ang0) * tOff, offY = Math.cos(ang0) * tOff * 0.78;
+      var fb = clampBall(bx + offX, by + offY, ballY, R, ballScaleY, 0.93);
+      offX = fb[0] - bx; offY = fb[1] - by;
+      // 纸绺沿球面切线方向排布：顶部横、侧面竖 → 外轮廓成圆
+      var tang = ang0 + Math.PI / 2;
+      var tdeg = tang * 180 / Math.PI;
+      while (tdeg > 90) tdeg -= 180;
+      while (tdeg < -90) tdeg += 180;
+      var cxMean = 0;
+      for (var w2 = 0; w2 < cells.length; w2++) cxMean += cells[w2].cx;
+      cxMean /= cells.length;
+      var c = {
+        els: els, back: false,
+        cx: cxMean, cy: cy,
+        bx: bx + offX, by: by + offY,
+        rot: tdeg + (tearRand(ci, 7) - 0.5) * 22,
+        aStart: tearRand(ci, 13) * 0.5,
+        aDur: 0.32 + tearRand(ci, 17) * 0.14,
+        cStart: P_BALL + tearRand(ci, 19) * 10,
+        cDur: 8 + tearRand(ci, 23) * 6,
+        tStart: 60 + tearRand(ci, 29) * 11,
+        tDur: 13 + tearRand(ci, 31) * 7,
+        crDx: (-Math.sin(ang0) * tw + Math.cos(ang0) * rr) * R,
+        crDy: (Math.cos(ang0) * tw * 0.82 + Math.sin(ang0) * rr) * R * ballScaleY,
+        crRot: (tearRand(ci, 43) - 0.5) * 30,
+        crSx: (tearRand(ci, 53) - 0.5) * 0.24,
+        crSy: (tearRand(ci, 54) - 0.5) * 0.22,
+        crSk: (tearRand(ci, 59) - 0.5) * 11,
+        tx: 0, ty: 0, trot: 0, sx: 1
+      };
+
+      // 球面明暗
+      var lr = bx / (R * 0.95);
+      var ry = by / (R * ballScaleY);
+      var zn = clamp(1 - (lr * lr + ry * ry * 0.7) * 0.55, 0.3, 1);
+      var lightX = -0.38, lightY = -0.42;
+      var dot = lr * lightX + ry * lightY;
+      var bright = clamp(0.70 + 0.30 * zn + 0.22 * dot, 0.46, 1.02);
+      var sat = clamp(1.02 - 0.14 * dot - 0.06 * zn, 0.78, 1.12);
+      c.bright = bright; c.sat = sat; c.lastF = -1;
+      var colN = clamp(Math.floor((lr * 0.9 + 1) / 2 * cols), 0, cols - 1);
+      var rowN = clamp(Math.floor((ry * 0.9 + 1) / 2 * rowsN), 0, rowsN - 1);
+      var qx = tearRand(colN * 7 + rowN * 13 + 1, 77);
+      c.qScale = 0.60 + qx * 0.20;
+      c.qDx = (qx - 0.5) * R * 0.16;
+      c.qDy = (tearRand(colN + rowN * 5, 79) - 0.5) * R * 0.14;
+
+      els.forEach(function (e) {
+        e.style.position = 'absolute';
+        e.style.zIndex = String(1 + Math.round((1 - Math.min(1, rad)) * 5 + (ci % 3)));
+        // 每个纸绺在球面上的“皱褶格”：决定揉成团后的明暗
+        var jy = (e.offsetTop + e.offsetHeight / 2) - contentH / 2;   // 相对纸心
+        var gx = Math.round((bx + (tearRand(ci * 31 + 5, 91) - 0.5) * R * 0.5) / (R * 0.26));
+        var gy = Math.round((by + jy * 0.16) / (R * 0.21));
+        var h1 = hash01(gx * 73856093 ^ gy * 19349663 ^ 0x51ed);
+        var h2 = hash01(gx * 83492791 ^ gy * 2971215073);
+        e._b = clamp(0.52 + 0.50 * h1 - 0.08 * clamp(ry, 0, 1), 0.42, 1.06);
+        e._s = clamp(0.80 + 0.26 * h2, 0.78, 1.08);
+      });
+
+      var tAng = ci * 2.39996323 * 1.62 + 1.1;
+      var tr = Math.sqrt((ci + 0.6) / k);
+      c.tx = Math.cos(tAng) * (scw * 0.40 + vw * 0.42) * tr + (tearRand(ci, 61) - 0.5) * 130;
+      c.ty = Math.sin(tAng) * (contentH * 0.42 + vh * 0.40) * tr + (tearRand(ci, 67) - 0.5) * 100;
+      if (Math.abs(c.tx) < scw * 0.17 && Math.abs(c.ty) < contentH * 0.13) c.ty += (c.ty >= 0 ? 1 : -1) * contentH * 0.22;
+      c.trot = (tearRand(ci, 71) - 0.5) * 120;
+      c.sx = 1 + (tearRand(ci, 73) - 0.5) * 0.05;
+
+      clusters.push(c);
+    });
+
+    // 纸团背面/夹层：每个纸簇克隆两份，错开角度、半径更小，让纸团密实
+    var baseCount = clusters.length;
+    for (var rep = 0; rep < 2; rep++) {
+      for (var q = 0; q < baseCount; q++) {
+        var src = clusters[q];
+        var S = q * 7 + rep * 331;
+        var dAng = (rep === 0 ? 1 : -1) * (0.5 + tearRand(S, 101) * 0.8);
+        var radF = (rep === 0 ? 0.52 : 0.30) + tearRand(S, 103) * 0.34;
+        var ca = Math.cos(dAng), sa = Math.sin(dAng);
+        var rx0 = src.bx, ry0 = src.by - ballY;
+        var nbx = (rx0 * ca - ry0 * sa) * radF;
+        var nby = (rx0 * sa + ry0 * ca) * radF + ballY;
+        var cb = clampBall(nbx, nby, ballY, R, ballScaleY, 0.95);
+        nbx = cb[0]; nby = cb[1];
+        var nels = [];
+        for (var z = 0; z < src.els.length; z++) {
+          var cl = src.els[z].cloneNode(true);
+          cl.style.filter = '';
+          cl._b = undefined; cl._s = undefined; cl._f = undefined;
+          stripWrap.appendChild(cl);
+          nels.push(cl);
+        }
+        var nang0 = Math.atan2(nby - ballY, nbx);
+        var ntw = (tearRand(S, 107) - 0.5) * 0.5;
+        var nrr = (tearRand(S, 109) - 0.5) * 0.16;
+        var ntdeg = (nang0 + Math.PI / 2) * 180 / Math.PI;
+        while (ntdeg > 90) ntdeg -= 180;
+        while (ntdeg < -90) ntdeg += 180;
+        var nc = {
+          els: nels, back: true,
+          cx: src.cx, cy: src.cy,
+          bx: nbx, by: nby,
+          rot: ntdeg + (tearRand(S, 113) - 0.5) * 40,
+          aStart: clamp(src.aStart + 0.05 + tearRand(S, 127) * 0.20, 0, 0.94 - src.aDur),
+          aDur: src.aDur,
+          cStart: src.cStart + tearRand(S, 131) * 8,
+          cDur: src.cDur,
+          tStart: src.tStart + tearRand(S, 137) * 8,
+          tDur: src.tDur,
+          crDx: (-Math.sin(nang0) * ntw + Math.cos(nang0) * nrr) * R,
+          crDy: (Math.cos(nang0) * ntw * 0.82 + Math.sin(nang0) * nrr) * R * ballScaleY,
+          crRot: (tearRand(S, 139) - 0.5) * 30,
+          crSx: (tearRand(S, 149) - 0.5) * 0.2,
+          crSy: (tearRand(S, 151) - 0.5) * 0.18,
+          crSk: (tearRand(S, 157) - 0.5) * 10,
+          tx: -src.tx * (0.4 + tearRand(S, 163) * 0.5) + (tearRand(S, 167) - 0.5) * 200,
+          ty: -src.ty * (0.35 + tearRand(S, 173) * 0.5) + (tearRand(S, 179) - 0.5) * 180,
+          trot: (tearRand(S, 181) - 0.5) * 160,
+          sx: 1 + (tearRand(S, 191) - 0.5) * 0.06,
+          qScale: (rep === 0 ? 0.50 : 0.42) + tearRand(S, 193) * 0.16,
+          qDx: (tearRand(S, 197) - 0.5) * R * 0.10,
+          qDy: (tearRand(S, 199) - 0.5) * R * 0.10
+        };
+        (function (nc2, S2, nbx2, nby2, rep2) {
+          nc2.els.forEach(function (e) {
+            var jy2 = (e.offsetTop + e.offsetHeight / 2) - contentH / 2;
+            var gx2 = Math.round(nbx2 / (R * 0.22));
+            var gy2 = Math.round((nby2 + jy2 * 0.2) / (R * 0.18));
+            var h1b = hash01(gx2 * 73856093 ^ gy2 * 19349663 ^ (rep2 ? 0x77aa : 0x33bb));
+            var h2b = hash01(gx2 * 83492791 ^ gy2 * 2971215073);
+            e._b = clamp(0.58 + 0.44 * h1b - 0.12 * clamp((nby2 - ballY) / (R * ballScaleY), 0, 1), 0.46, 1.04);
+            e._s = clamp(0.80 + 0.24 * h2b, 0.78, 1.08);
+            e.style.zIndex = String((rep2 ? 4 : 3) + (S2 % 3));
+          });
+        })(nc, S, nbx, nby, rep);
+        clusters.push(nc);
+      }
+    }
+
+    fillCount(0);
+  }
+
+  function factorize(scale) { /* 预留：整体缩放系数 */ }
+
+  function clampBall(bx, by, ballY, R, ballScaleY, maxF) {
+    var ex = bx / R, ey = (by - ballY) / (R * ballScaleY);
+    var d = Math.sqrt(ex * ex + ey * ey);
+    if (d > maxF) { var k = maxF / d; bx *= k; by = ballY + (by - ballY) * k; }
+    return [bx, by];
+  }
+
+  function tearRand(i, salt) {
+    var x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function buildRibbons(R, ballY, ballScaleY, pw, ph) {
+    var cx = pw / 2, cy = ph / 2 + ballY;
+    var Rv = R * ballScaleY;
+    var vw = R * 2.6, vh = Rv * 2.6;
+    function crescent(rx, ry, rot, a0, a1, th, wob) {
+      var pts = [];
+      var steps = 34;
+      for (var i = 0; i <= steps; i++) {
+        var a = lerp(a0, a1, i / steps);
+        var w = 1 + (wob || 0) * Math.sin(a * 7 + rx);
+        var x = Math.cos(a) * rx * w, y = Math.sin(a) * ry * w;
+        var cc = Math.cos(rot), ss = Math.sin(rot);
+        pts.push([cx + x * cc - y * ss, cy + x * ss + y * cc]);
+      }
+      for (var j = steps; j >= 0; j--) {
+        var a2 = lerp(a0, a1, j / steps);
+        var w2 = 1 + (wob || 0) * Math.sin(a2 * 7 + rx);
+        var x2 = Math.cos(a2) * rx * (w2 - th), y2 = Math.sin(a2) * ry * (w2 - th * 1.6);
+        var c2 = Math.cos(rot), s2 = Math.sin(rot);
+        pts.push([cx + x2 * c2 - y2 * s2, cy + x2 * s2 + y2 * c2]);
+      }
+      return 'M' + pts.map(function (p) { return p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join('L') + 'Z';
+    }
+    tearRibbons.innerHTML =
+      '<svg viewBox="0 0 ' + pw + ' ' + ph + '" preserveAspectRatio="none">' +
+        '<path fill="#c9bba2" d="' + crescent(R * 0.86, Rv * 1.0, 2.5, 0.55, 2.2, 0.15, 0.05) + '"/>' +
+        '<path fill="#efe4cd" d="' + crescent(R * 0.80, Rv * 0.94, -0.55, -2.6, -1.1, 0.13, 0.04) + '"/>' +
+        '<path fill="#17110c" opacity=".82" d="' + crescent(R * 0.82, Rv * 0.95, -0.55, -2.3, -1.35, 0.035, 0.03) + '"/>' +
+        '<path fill="#d5c7ae" d="' + crescent(R * 0.72, Rv * 0.84, 0.4, -0.4, 0.9, 0.12, 0.04) + '"/>' +
+        '<path fill="#A63B2A" opacity=".42" d="' + crescent(R * 0.68, Rv * 0.8, -0.3, -0.15, 0.5, 0.05, 0.03) + '"/>' +
+        '<path fill="#e0d4bc" d="' + crescent(R * 0.45, Rv * 0.52, 1.9, 0.6, 2.6, 0.13, 0.07) + '"/>' +
+        '<path fill="#17110c" opacity=".78" d="' + crescent(R * 0.47, Rv * 0.54, 1.9, 1.25, 1.95, 0.04, 0.05) + '"/>' +
+      '</svg>';
+  }
+
+  function fillCount(tornRows) {
+    if (!tearCount) return;
+    tearCount.innerHTML = '已揉碎 <b>' + String(tornRows).padStart(2, '0') + '</b> / ' + String(stripsTotal).padStart(2, '0') + ' 行';
+  }
+
+  /* ---- painter：所有姿态都由一个 p (0..100) 决定 ---- */
+  function hash01(n) { n = Math.imul(n ^ 0x9E3779B9, 0x85EBCA6B); n ^= n >>> 13; n = Math.imul(n, 0xC2B2AE35); n ^= n >>> 16; return (n >>> 0) / 4294967295; }
+
+  function paint(p) {
+    if (!clusters.length) return;
+    var ballRaw = clamp(p / P_BALL, 0, 1);
+    var tearFrac = sstep(60, 86, p);
+
+    var sc = -window.innerHeight * 0.10 * eio(ballRaw);
+    var sScale = 1 - 0.05 * eio(ballRaw);
+    tearScroll.style.transform = 'translate3d(0,' + sc.toFixed(1) + 'px,0) scale(' + sScale.toFixed(4) + ')';
+
+    tearSkin.style.opacity = String(1 - sstep(19, 33, p));
+    var eba = eio(ballRaw);
+    var sealScale = 1 - 0.28 * eba;
+    var sealOp = 1 - sstep(26, 34, p);
+    if (p > 72) {
+      var back = sstep(72, 86, p);
+      sealOp = Math.max(sealOp, back);
+      sealScale = 1 - 0.10 * (1 - back) + 0.05 * Math.sin(back * Math.PI);
+    }
+    sealScale = Math.max(sealScale, 0.55);
+    tearSeal.style.opacity = String(clamp(sealOp, 0, 1));
+    tearSeal.style.transform = 'translate3d(' + (sealDelta.x * eba).toFixed(1) + 'px,' + (sealDelta.y * eba).toFixed(1) + 'px,0) rotate(-7deg) scale(' + sealScale.toFixed(4) + ')';
+
+    if (tearRibbons) tearRibbons.style.opacity = '0';
+    if (tearCore) {
+      var cIn = sstep(15, 27, p) * (1 - sstep(58, 68, p));
+      tearCore.style.opacity = String(cIn);
+      var cSc = 0.80 + 0.20 * eio(ballRaw);
+      tearCore.style.width = (ballR * 2 * 0.78 * cSc).toFixed(0) + 'px';
+      tearCore.style.height = (ballR * 2 * ballSY * 0.82 * cSc).toFixed(0) + 'px';
+      tearCore.style.transform = 'translate(-50%,-50%) translate(0,' + ballYv.toFixed(1) + 'px)' + (p > 60 ? ' scale(' + (1 + 0.06 * sstep(60, 100, p)).toFixed(3) + ')' : '');
+    }
+    if (tearShadow) {
+      var sIn = sstep(23, 33, p) * (1 - sstep(60, 72, p));
+      tearShadow.style.opacity = String(sIn);
+      var sSc = 0.72 + 0.30 * eio(ballRaw);
+      tearShadow.style.width = (ballR * 3.0 * sSc).toFixed(0) + 'px'; tearShadow.style.height = (ballR * 2.6 * sSc).toFixed(0) + 'px';
+      tearShadow.style.transform = 'translate(-50%,-50%) translate(0,' + ballYv.toFixed(1) + 'px)';
+    }
+    if (tearHead) tearHead.style.opacity = String(1 - sstep(3, 14, p));
+
+    for (var i = 0; i < clusters.length; i++) {
+      var c = clusters[i];
+      var a = sm01((ballRaw - c.aStart) / c.aDur);
+      if (c.back) {
+        // 副本：静止时隐藏（避免和正面重影），聚拢时淡入、撕散时淡出
+        var rop = Math.min(sm01((ballRaw - c.aStart) / 0.10), 1 - sstep(0.30, 0.80, clamp((p - c.tStart) / c.tDur, 0, 1)));
+        var rs = rop.toFixed(2);
+        if (rs !== c._op) { c._op = rs; for (var oe = 0; oe < c.els.length; oe++) c.els[oe].style.opacity = rs; }
+      }
+      var ae = eio(a);
+      var cq = clamp((p - c.cStart) / c.cDur, 0, 1);
+      var t = clamp((p - c.tStart) / c.tDur, 0, 1);
+      var te = eoc(t);
+
+      // 位置：初始（0, cy）→ 球面（bx, by）
+      var px = c.bx * ae + c.qDx * ae;
+      var py = c.cy + (c.by - c.cy) * ae + c.qDy * ae;
+      var rot = c.rot * ae;
+      var sx = 1 - 0.34 * ae;      // 纸绺贴到球面上会被“压窄”一点
+      var sy = 1 - 0.03 * ae;
+      var sk = 0;
+
+      // 揉皱：沿球面扭一下、鼓一下，再稍稍收回（并限制在球体范围内）
+      if (cq > 0) {
+        var amp = eoc(clamp(cq / 0.5, 0, 1)) * (1 - 0.3 * sstep(0.5, 1, cq));
+        px += c.crDx * amp; py += c.crDy * amp;
+        var cc2 = clampBall(px, py, ballYv, ballR, ballSY, 1.04);
+        px = cc2[0]; py = cc2[1];
+        rot += c.crRot * amp;
+        sx += c.crSx * amp; sy += c.crSy * amp;
+        sk += c.crSk * amp;
+      }
+
+      // 撕开飞散
+      if (t > 0) {
+        px = lerp(px, c.tx, te);
+        py = lerp(py, c.ty, te);
+        rot = lerp(rot, c.trot, te);
+        sx = lerp(sx, c.sx, te);
+        sy = lerp(sy, 1, te);
+        sk = sk * (1 - te);
+      }
+
+      var zs = c.qScale * (1 - 0.05 * ae + 0.05 * te);
+      var dx = px - c.cx;
+      var dy = py - c.cy;
+      var tr = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) rotate(' + rot.toFixed(2) + 'deg)' +
+        (Math.abs(sk) > 0.05 ? ' skewX(' + sk.toFixed(2) + 'deg)' : '') +
+        ' scale(' + (sx * zs).toFixed(4) + ',' + (sy * zs).toFixed(4) + ')';
+      var els = c.els;
+      for (var j = 0; j < els.length; j++) els[j].style.transform = tr;
+
+      // 明暗：球面上按“皱褶格子”分片——同一片纸一样亮、相邻片不同亮，读起来才像折皱的纸团
+      var fAmt = ae * (1 - te);
+      if (Math.abs(fAmt - c.lastF) > 0.04) {
+        c.lastF = fAmt;
+        for (var k2 = 0; k2 < els.length; k2++) {
+          var e = els[k2];
+          if (!e._b) e._b = 1;
+          var bq = e._b;
+          var f = fAmt < 0.02 ? '' : 'brightness(' + lerp(1, bq, fAmt).toFixed(3) + ') saturate(' + lerp(1, e._s || 1, fAmt).toFixed(3) + ')';
+          if (e._f !== f) { e._f = f; e.style.filter = f; }
+        }
+      }
+    }
+
+    fillCount(Math.round(tearFrac * stripsTotal));
+
+    if (tearHoldBtn) tearHoldBtn.classList.toggle('is-gone', p > 1.5 || tearState === 'done');
+    if (tearDone) tearDone.classList.toggle('on', p >= 90);
+    if (tearRestoreBtn) tearRestoreBtn.classList.toggle('on', tearMode === 'hold' && !reduce && p >= 88);
+  }
+
+  /* ---- 交互：按住（桌面）/ 滚动（触屏） ---- */
+  function bindTear() {
+    tearMode = (fine && !reduce) ? 'hold' : 'scroll';
+    html.classList.toggle('no-hold', tearMode === 'scroll');
+
+    if (reduce) {
+      // 静态整封信：去掉破碎几何，还原为普通流式排版
+      tearMode = 'static';
+      return;
+    }
+
+    if (tearMode === 'scroll') {
+      ScrollTrigger.create({
+        trigger: '#tear',
+        start: 'top top',
+        end: 'bottom bottom',
+        scrub: 0.6,
+        onUpdate: function (self) {
+          tearProxy.p = self.progress * 100;
+          paint(tearProxy.p);
+        }
+      });
+      paint(0);
+      return;
+    }
+
+    var HOLD_END = 60;
+    var RATE = 100 / 6.0; // 每秒揉碎进度（按住约 4 秒揉成团）
+
+    function killTween() { if (tearTween) { tearTween.kill(); tearTween = null; } }
+
+    function down(e) {
+      if (e && e.type === 'pointerdown' && tearHoldBtn.setPointerCapture) {
+        try { tearHoldBtn.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+      if (e && e.preventDefault) e.preventDefault();
+      if (tearState === 'done') return;
+      tearState = 'held';
+      tearHoldBtn.classList.add('is-held');
+      killTween();
+      var remain = Math.max(0, HOLD_END - tearProxy.p);
+      tearTween = gsap.to(tearProxy, {
+        p: HOLD_END, duration: remain / RATE, ease: 'power1.out', overwrite: true,
+        onUpdate: function () { paint(tearProxy.p); },
+        onComplete: function () {
+          if (tearState === 'held') {
+            tearState = 'done';
+            tearHoldBtn.classList.remove('is-held');
+            runFinish();
+          }
+        }
+      });
+    }
+    function up() {
+      if (tearState !== 'held') return;
+      tearHoldBtn.classList.remove('is-held');
+      killTween();
+      if (tearProxy.p >= HOLD_END - 0.5) return;
+      tearState = 'idle';
+      var from = tearProxy.p;
+      tearTween = gsap.to(tearProxy, {
+        p: 0, duration: Math.max(0.6, from / RATE * 1.1), ease: 'power2.inOut', overwrite: true,
+        onUpdate: function () { paint(tearProxy.p); },
+        onComplete: function () { tearProxy.p = 0; paint(0); }
+      });
+    }
+    function runFinish() {
+      killTween();
+      tearTween = gsap.to(tearProxy, {
+        p: 100, duration: 2.3, ease: 'power2.out', overwrite: true,
+        onUpdate: function () { paint(tearProxy.p); },
+        onComplete: function () { tearProxy.p = 100; paint(100); }
+      });
+    }
+    function restore(instant) {
+      tearState = 'idle';
+      if (tearDone) tearDone.classList.remove('on');
+      if (tearHoldBtn) tearHoldBtn.classList.remove('is-gone');
+      killTween();
+      if (instant) { tearProxy.p = 0; paint(0); return; }
+      tearTween = gsap.to(tearProxy, {
+        p: 0, duration: 2.2, ease: 'power3.inOut', overwrite: true,
+        onUpdate: function () { paint(tearProxy.p); },
+        onComplete: function () { tearProxy.p = 0; paint(0); }
+      });
+    }
+
+    tearHoldBtn.addEventListener('pointerdown', down);
+    tearHoldBtn.addEventListener('pointerup', up);
+    tearHoldBtn.addEventListener('pointercancel', up);
+    tearHoldBtn.addEventListener('keydown', function (e) {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!tearHoldBtn.dataset.held) { tearHoldBtn.dataset.held = '1'; down(e); } }
+    });
+    tearHoldBtn.addEventListener('keyup', function (e) {
+      if (e.key === ' ' || e.key === 'Enter') { delete tearHoldBtn.dataset.held; up(); }
+    });
+    window.addEventListener('blur', up);
+    tearRestoreBtn.addEventListener('click', function () { restore(false); });
+  }
+
+  buildTear();
+
+  /* ============================================================
+     5 · MOODBAR —— 左侧小圆点导航
+     ============================================================ */
+  (function initMoodbar() {
+    var bar = $('#moodbar');
+    if (!bar) return;
+    var secs = [
+      ['#gate', 'Gate'], ['#proof', 'Proof'], ['#baseline', 'Baseline'], ['#seam', 'Seam'],
+      ['#letter', 'Letters'], ['#tear', 'Tear'], ['#press', 'Press'], ['#outro', 'Outro']
+    ].map(function (s) {
+      var el = $(s[0]);
+      if (!el) return null;
+      var b = document.createElement('button');
+      b.className = 'mood-dot';
+      b.type = 'button';
+      b.setAttribute('aria-label', '跳到 ' + s[1]);
+      b.innerHTML = '<span>' + s[1] + '</span>';
+      b.addEventListener('click', function () { scrollToEl(el); });
+      bar.appendChild(b);
+      return { el: el, dot: b };
+    }).filter(Boolean);
+    if (!secs.length || !('IntersectionObserver' in window)) return;
+
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (!e.isIntersecting) return;
+        secs.forEach(function (s) { s.dot.classList.toggle('on', s.el === e.target); });
+      });
+    }, { rootMargin: '-45% 0px -50% 0px', threshold: 0 });
+    secs.forEach(function (s) { io.observe(s.el); });
+  })();
+
+  /* ============================================================
+     6 · 光标热区（模板的光标只绑定了当时已有的元素）
+     ============================================================ */
+  (function initCursorHot() {
+    var c = $('.cursor');
+    if (!c) return;
+    document.addEventListener('mouseover', function (e) {
+      var t = e.target.closest && e.target.closest('a,button,[data-cursor],.mood-dot');
+      if (t) c.classList.add('is-hot');
+    });
+    document.addEventListener('mouseout', function (e) {
+      var t = e.target.closest && e.target.closest('a,button,[data-cursor],.mood-dot');
+      if (t) c.classList.remove('is-hot');
+    });
+  })();
+
+  /* ============================================================
+     7 · 响应式 & 启动
+     ============================================================ */
+  var rzT = null;
+  window.addEventListener('resize', function () {
+    window.clearTimeout(rzT);
+    rzT = window.setTimeout(function () { layoutLetter(); }, 180);
+  });
+
+  if (hasGsap && !reduce) {
+    window.addEventListener('load', function () { ScrollTrigger.refresh(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { ScrollTrigger.refresh(); });
+  }
+
+  window.__letterSite = {
+    paintTear: function (v) { tearProxy.p = v; paint(v); },
+    openLbox: showLbox, closeLbox: closeLbox,
+    rebuild: function () { rebuildTear(); paint(tearProxy.p); },
+    get state() { return { tearP: tearProxy.p, tearState: tearState, mode: tearMode, clusters: clusters.length, strips: stripsTotal, letterMode: letterMode }; }
+  };
+})();
