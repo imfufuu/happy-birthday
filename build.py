@@ -44,23 +44,23 @@ def rep(old, new, count=1):
     assert old in tpl, "未找到：" + old[:60]
     tpl = tpl.replace(old, new, count)
 
-rep("<title>生日快乐，沈涵盈 · A Private Edition</title>", "<title>致涵盈 · 第 840 天</title>")
+rep("<title>生日快乐，沈涵盈 · A Private Edition</title>", "<title>致涵盈 · 第 @@D@@ 天</title>")
 rep('content="一张只印一份的生日校样，在暗房里由一支蜡烛供光。为沈涵盈，写于二〇二六。"',
-    'content="认识涵盈的第 840 天。有些话平时难以开口，今天认真写给你。"')
+    'content="认识涵盈的第 @@D@@ 天。有些话平时难以开口，今天认真写给你。"')
 rep('<meta property="og:title" content="生日快乐，沈涵盈">', '<meta property="og:title" content="致涵盈 · 生日快乐">')
 rep('<meta property="og:description" content="一张只印一份的生日校样。吹灭蜡烛，才看得清。">',
-    '<meta property="og:description" content="这封信写了 840 天。吹灭蜡烛，才看得清。">')
+    '<meta property="og:description" content="这封信写了 @@D@@ 天。吹灭蜡烛，才看得清。">')
 rep("family=IBM+Plex+Mono:wght@400&", "family=IBM+Plex+Mono:wght@400;500&")
-rep('<span class="mono">For the one who keeps the light on</span>', '<span class="mono">840 days · and counting</span>')
+rep('<span class="mono">For the one who keeps the light on</span>', '<span class="mono"><span class="dyn-days" data-days>@@D@@</span> days · and counting</span>')
 rep('<span>01 / The Proof</span><span class="k-rule"></span><span>Printed once</span>',
-    '<span>01 / 840 Days</span><span class="k-rule"></span><span>Printed once</span>')
-rep("""          一张只印一份的校样 · 二〇二六""", """          认识你的第 840 天 · 二〇二六""")
-rep('<span class="mono">Set in Noto Serif SC + Instrument Serif</span>', '<span class="mono">840 days, still counting</span>')
+    '<span>01 / <span class="dyn-days" data-days>@@D@@</span> Days</span><span class="k-rule"></span><span>Printed once</span>')
+rep("""          一张只印一份的校样 · 二〇二六""", """          认识你的第 @@DS@@ 天 · 二〇二六""")
+rep('<span class="mono">Set in Noto Serif SC + Instrument Serif</span>', '<span class="mono"><span class="dyn-days" data-days>@@D@@</span> days, still counting</span>')
 
 old_mq = re.search(r'<div class="marquee-track">.*?</div>', tpl, re.S).group(0)
 phrases = [
     ("Happy Birthday", "生日快乐，涵盈"),
-    ("Day 840", "认识的第 840 天"),
+    ("Day <span class=\"dyn-days\" data-days>@@D@@</span>", "认识的第 @@DS@@ 天"),
     ("The first glance", "微凉的秋日"),
     ("腊梅 &amp; 黑色羽绒服", "第二个冬天"),
     ("一起考高中", "a direction we share"),
@@ -69,11 +69,16 @@ phrases = [
 track = "\n".join(f'      <span>{a} <b>{b}</b></span>' for a, b in phrases * 2)
 tpl = tpl.replace(old_mq, '<div class="marquee-track">\n' + track + '\n    </div>')
 
-rep('<span class="mono">Shen Hanying — Tan Yao</span>', '<span class="mono">Day 840 · Shen Hanying — Tan Yao</span>')
-rep("<p>比如，你比你以为的要好得多。</p>", "<p>比如，那一眼到现在，已经 840 天。</p>")
+rep('<span class="mono">Shen Hanying — Tan Yao</span>', '<span class="mono">Day <span class="dyn-days" data-days>@@D@@</span> · Shen Hanying — Tan Yao</span>')
+rep("<p>比如，你比你以为的要好得多。</p>", "<p>比如，那一眼到现在，已经 @@DS@@ 天。</p>")
 rep('<p class="mono press-meta">A Private Edition · 001 / 001 · MMXXVI</p>',
-    '<p class="mono press-meta">第 840 天 · A Private Edition · 001 / 001</p>')
-rep("<span>谈尧 · 二〇二六</span>", "<span>谈尧 · 认识你的第 840 天</span>")
+    '<p class="mono press-meta">第 @@DS@@ 天 · A Private Edition · 001 / 001</p>')
+rep("<span>谈尧 · 二〇二六</span>", "<span>谈尧 · 认识你的第 @@DS@@ 天</span>")
+
+# ---------- 2b. 去掉「或者，直接进去」通道 ----------
+_skip = re.search(r'\n\s*<button class="skip mono" id="skip">.*?</button>', tpl, re.S)
+assert _skip, "skip button not found"
+tpl = tpl[: _skip.start()] + tpl[_skip.end():]
 
 # ---------- 3. 换掉 05 letter 段，插入 05b tear 段 ----------
 m = re.search(r'  <!-- 05 · letter -->.*?</section>\n', tpl, re.S)
@@ -193,6 +198,10 @@ assert "</body>" in tpl
 tpl = tpl.replace("</body>", inject + "</body>", 1)
 (ASSETS / "app.js").write_text(js, encoding="utf-8")
 
+DEFAULT_DAYS = 840   # 静态默认值（基准日 2024-09-01 → 2026-12-14），运行时由 JS 按访客日期重算
+tpl = tpl.replace("@@DS@@", '<span class="dyn-days" data-days>' + str(DEFAULT_DAYS) + "</span>")
+tpl = tpl.replace("@@D@@", str(DEFAULT_DAYS))
+assert "@@" not in tpl.replace("@@ -", ""), "未解析的占位符"
 out = ROOT / "index.html"
 out.write_text(tpl, encoding="utf-8")
 

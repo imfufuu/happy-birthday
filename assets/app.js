@@ -149,11 +149,33 @@
   /* ============================================================
      2 · LIGHTBOX —— 单句放大（点击纸片 / 纸团）
      ============================================================ */
+  /* ---------- 动态天数：当前日期 − 2024-09-01 ---------- */
+  var DAY_EPOCH = new Date(2024, 8, 1);              // 2024-09-01，本地时区零点
+  function computeDays() {
+    var n = new Date();
+    var today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    return Math.max(0, Math.round((today.getTime() - DAY_EPOCH.getTime()) / 86400000));
+  }
+  var DAYS = computeDays();
+  function applyDays() {
+    $$('[data-days]').forEach(function (el) { el.textContent = String(DAYS); });
+    document.title = '致涵盈 · 第 ' + DAYS + ' 天';
+    var md = document.querySelector('meta[name="description"]');
+    if (md) md.setAttribute('content', '认识涵盈的第 ' + DAYS + ' 天。有些话平时难以开口，今天认真写给你。');
+    var og = document.querySelector('meta[property="og:description"]');
+    if (og) og.setAttribute('content', '这封信写了 ' + DAYS + ' 天。吹灭蜡烛，才看得清。');
+  }
+  applyDays();
+
   var data = [];
   try { data = JSON.parse($('#letterData').textContent); } catch (e) { data = []; }
+  // 信件正文里的「第 N 天」同样按当天重算
+  data.forEach(function (d) {
+    if (d && typeof d.text === 'string') d.text = d.text.replace(/第\s*\d+\s*天/g, '第' + DAYS + '天');
+  });
 
   var LIGHTBOX_SPEC = [
-    { idx: [0, 1], no: 'i', note: 'The opening · 认识的第 840 天' },
+    { idx: [0, 1], no: 'i', note: 'The opening · 认识的第 {D} 天' },
     { idx: [2], no: 'ii', note: 'The first glance · 微凉的秋日' },
     { idx: [3], no: 'iii', note: 'The first winter · 落叶沙沙作响' },
     { idx: [4], no: 'iv', note: 'The fog on the glass · 冬天窗上的雾' },
@@ -218,7 +240,7 @@
       p.textContent = t;
       lboxQuote.appendChild(p);
     });
-    lboxNote.textContent = spec.note || '— 想陪你过每一个生日的人';
+    lboxNote.textContent = (spec.note || '— 想陪你过每一个生日的人').replace('{D}', DAYS);
     lbox.classList.add('on');
     lboxOpen = true;
     if (lenis) lenis.stop();
@@ -1197,6 +1219,6 @@
     paintTear: function (v) { tearProxy.p = v; paint(v); },
     openLbox: showLbox, closeLbox: closeLbox,
     rebuild: function () { rebuildTear(); paint(tearProxy.p); },
-    get state() { return { tearP: tearProxy.p, tearState: tearState, mode: tearMode, clusters: clusters.length, strips: stripsTotal, letterMode: letterMode }; }
+    get state() { return { days: DAYS, tearP: tearProxy.p, tearState: tearState, mode: tearMode, clusters: clusters.length, strips: stripsTotal, letterMode: letterMode }; }
   };
 })();

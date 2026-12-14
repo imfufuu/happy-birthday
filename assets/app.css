@@ -6,7 +6,6 @@
 
 /* ---------- misc template overrides ---------- */
 .plate{display:none}                    /* 左侧竖排标签让位给 moodbar */
-.skip{bottom:clamp(66px,9vh,96px)!important}
 #outro .backtop{bottom:clamp(66px,9vh,96px)!important}
 html.reduce #preloader{display:none}
 
