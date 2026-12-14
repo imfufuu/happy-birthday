@@ -101,6 +101,11 @@ extra_css += ("\n.noscript-letter{width:min(640px,90vw);margin:0 auto;background
               "padding:clamp(28px,5vw,60px);line-height:2.15;letter-spacing:.05em;font-size:15px}"
               ".noscript-letter p+p{margin-top:.85em}\n")
 
+# ---------- 3c. 头部脚本：禁用滚动位置恢复（刷新永远从门页顶部开始）----------
+old_head = "<script>document.documentElement.classList.add('js');</script>"
+assert old_head in tpl
+tpl = tpl.replace(old_head, "<script>document.documentElement.classList.add('js');try{history.scrollRestoration='manual';}catch(e){}</script>", 1)
+
 # ---------- 4. 第三方库 → assets/vendor/ ----------
 VENDOR = SRC / "vendor"
 for tag, name in [

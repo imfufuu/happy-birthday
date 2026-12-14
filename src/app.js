@@ -28,6 +28,28 @@
   if (reduce || !hasGsap) html.classList.add('reduce');
   html.classList.add(hasGsap && !reduce ? 'gsap-on' : 'no-gsap');
 
+  /* ---------- 刷新保护：永远从门页顶部开始 ----------
+     浏览器「恢复滚动位置」会把手动滚动到暗场段落（如 Press 段，几乎全黑）后再刷新的页面
+     留在原处；若此时门页仍处于锁定状态（iOS Safari / 微信内置浏览器里 overflow:hidden
+     并不钳制滚动），就会看到一屏全黑且无法滚动。这里：禁用恢复 + 立即回顶 + 解除锁定。 */
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch (e) {}
+  function forceTop() {
+    var y = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    if (y !== 0) {
+      // 只有「被恢复了滚动位置」才解除门页锁定：这类环境里 locked 反而会把人困在黑屏
+      html.classList.remove('locked');
+      if (lenis) { try { lenis.start(); } catch (e) {} }
+      try { window.scrollTo(0, 0); } catch (e) {}
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    }
+  }
+  forceTop();
+  document.addEventListener('DOMContentLoaded', forceTop);
+  window.addEventListener('load', function () { forceTop(); window.setTimeout(forceTop, 60); window.setTimeout(forceTop, 250); });
+  window.addEventListener('pageshow', function () { forceTop(); window.setTimeout(forceTop, 60); window.setTimeout(forceTop, 250); });
+  window.addEventListener('beforeunload', function () { forceTop(); });
+
   var lenis = null;
   if (hasGsap && !reduce && window.Lenis) {
     lenis = new window.Lenis({ lerp: 0.085, smoothWheel: true, syncTouch: false });
@@ -47,6 +69,23 @@
   }
 
   window.setTimeout(function () { document.body.classList.add('chrome-in'); }, 500);
+
+  // 预载层看门狗：万一入场动画被中断（后台标签、快速连刷），绝不让黑色预载层留在屏幕上
+  (function preloaderWatchdog() {
+    var done = false;
+    function ensure() {
+      if (done) return;
+      var pre = document.getElementById('preloader');
+      if (!pre) { done = true; return; }
+      done = true;
+      try { pre.remove(); } catch (e) {}
+      html.classList.remove('locked');
+      forceTop();
+    }
+    window.addEventListener('load', function () { window.setTimeout(ensure, 3200); });
+    window.addEventListener('pageshow', function () { window.setTimeout(ensure, 3200); });
+    window.setTimeout(ensure, 9000);   // 兜底：即使 load 事件也没来
+  })();
 
   /* ============================================================
      1 · MUSIC —— 打开自动播放
@@ -1021,7 +1060,7 @@
         sk = sk * (1 - te);
       }
 
-      var zs = c.qScale * (1 - 0.05 * ae + 0.05 * te);
+      var zs = lerp(1, c.qScale, ae) + 0.05 * te;   // 静止=1（原始大小）；揉入球面时收到 qScale
       var dx = px - c.cx;
       var dy = py - c.cy;
       var tr = 'translate3d(' + dx.toFixed(2) + 'px,' + dy.toFixed(2) + 'px,0) rotate(' + rot.toFixed(2) + 'deg)' +
