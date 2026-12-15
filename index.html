@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>致涵盈 · 第 840 天</title>
 <meta name="description" content="认识涵盈的第 840 天。有些话平时难以开口，今天认真写给你。">
-<meta name="build" content="20261215130226">
+<meta name="build" content="20261215145205">
 <meta name="theme-color" content="#0B0806">
 <meta property="og:title" content="致涵盈 · 生日快乐">
 <meta property="og:description" content="这封信写了 840 天。吹灭蜡烛，才看得清。">
@@ -821,8 +821,10 @@ html.reduce.no-hold .seam{height:auto}
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
 
   var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+  // 系统开了「减弱动态效果」时默认走轻动画；可用 ?motion=full 强制完整版
+  var forceMotion = /[?&]motion=(full|on|1)\b/.test(location.search);
   var fineMQ = window.matchMedia('(hover: hover) and (pointer: fine)');
-  var reduce = reduceMQ.matches;
+  var reduce = reduceMQ.matches && !forceMotion;
   var fine = fineMQ.matches;
   var coarse = window.matchMedia('(pointer: coarse)').matches;
 
@@ -1098,8 +1100,37 @@ html.reduce.no-hold .seam{height:auto}
   })();
 
   /* ---------- scroll scenes ---------- */
+  /* 减弱动态效果下的「轻动画」：只有透明度和很小的位移，不做大幅平移 / 视差 / 滚动绑定 */
+  function calmReveals() {
+    function onEnter(el, vars) {
+      if (!el) return;
+      vars.scrollTrigger = { trigger: el, start: 'top 88%', once: true };
+      gsap.from(el, vars);
+    }
+    ['#proof', '#baseline', '#seam', '#letter', '#tear', '#press', '#outro'].forEach(function (sel) {
+      onEnter(document.querySelector(sel), { opacity: 0, y: 10, duration: 0.9, ease: 'power2.out' });
+    });
+    // baseline：两个名字轻微靠拢 + 横线画出 + 说明淡入
+    var base = document.querySelector('#baseline');
+    if (base) {
+      gsap.from('.b-name.thin', { xPercent: -3, opacity: 0, duration: 1.1, ease: 'power2.out',
+        scrollTrigger: { trigger: base, start: 'top 80%', once: true } });
+      gsap.from('.b-name.bold', { xPercent: 3, opacity: 0, duration: 1.1, ease: 'power2.out',
+        scrollTrigger: { trigger: base, start: 'top 80%', once: true } });
+      gsap.from('.b-rule', { scaleX: 0, transformOrigin: 'left center', duration: 1.2, ease: 'power2.inOut',
+        scrollTrigger: { trigger: base, start: 'top 80%', once: true } });
+      gsap.from('.b-caption', { opacity: 0, y: 8, duration: 0.9, delay: 0.2, ease: 'power2.out',
+        scrollTrigger: { trigger: base, start: 'top 80%', once: true } });
+    }
+    // 01 的几行大字
+    var st = document.querySelector('.statement');
+    if (st) gsap.from('.ln', { opacity: 0, y: 8, duration: 0.8, stagger: 0.08, ease: 'power2.out',
+      scrollTrigger: { trigger: st, start: 'top 84%', once: true } });
+  }
+
   function setupScroll() {
-    if (reduce) return;
+    if (!window.gsap || !window.ScrollTrigger) return;
+    if (reduce) { calmReveals(); return; }
 
     gsap.to('.progress i', {
       scaleY: 1, ease: 'none',
@@ -1133,14 +1164,10 @@ html.reduce.no-hold .seam{height:auto}
       scrollTrigger: { trigger: '#baseline', start: 'top bottom', end: 'bottom top', scrub: 0.8 }
     });
 
-    gsap.set('.letter-body p', { clipPath: 'inset(0 0 100% 0)' });
-    gsap.to('.letter-body p', {
-      clipPath: 'inset(0 0 0% 0)', duration: 1.1, ease: 'power3.out', stagger: 0.09,
-      scrollTrigger: { trigger: '.paper-card', start: 'top 74%', once: true }
-    });
-    gsap.from('.seal-round', {
-      scale: 1.7, rotation: 9, opacity: 0, duration: 0.9, ease: 'back.out(2)',
-      scrollTrigger: { trigger: '.paper-card', start: 'top 62%', once: true }
+    // 05 段的纸片由脚本生成，这里只做提示语入场（旧选择器已随信件改版失效）
+    gsap.from('.letter-cue', {
+      opacity: 0, y: 16, duration: 1, ease: 'power2.out',
+      scrollTrigger: { trigger: '#letter', start: 'top 78%', once: true }
     });
 
     var pressTl = gsap.timeline({

@@ -17,7 +17,7 @@
 
   var reduceMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
   var fineMQ = window.matchMedia('(hover: hover) and (pointer: fine)');
-  var reduce = reduceMQ.matches;
+  var reduce = reduceMQ.matches && !/[?&]motion=(full|on|1)\b/.test(location.search);
   var fine = fineMQ.matches;
 
   var hasGsap = !!(window.gsap && window.ScrollTrigger);
