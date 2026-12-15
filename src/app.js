@@ -109,11 +109,12 @@
     var tail = 1;               // 曲尾退场 / 循环回绕的平滑系数
     var lastT = (window.performance && performance.now) ? performance.now() : Date.now();
 
-    audio.volume = 0;
+    var volWorks = true;
+    try { audio.volume = 0.5; volWorks = Math.abs(audio.volume - 0.5) < 0.01; audio.volume = 0; } catch (e) { volWorks = false; }
 
     function sm01(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
 
-    function loop(now) {
+    function step(now) {
       var dt = Math.min(0.12, Math.max(0.001, (now - lastT) / 1000));
       lastT = now;
       // 包络：3 秒线性推进，再套 S 曲线（听起来像呼吸）
@@ -132,9 +133,18 @@
         pausing = false;
         try { audio.pause(); } catch (err) {}
       }
+    }
+    function loop(now) {
+      step(now);
+      rafAlive = Date.now();
       window.requestAnimationFrame(loop);
     }
+    var rafAlive = 0;
     window.requestAnimationFrame(loop);
+    // 后台标签页 / 部分手机浏览器会冻结 rAF：用定时器兜底推进包络，保证不会一直静音
+    window.setInterval(function () {
+      if (Date.now() - rafAlive > 900) step((window.performance && performance.now) ? performance.now() : Date.now());
+    }, 250);
 
     function setState(s) {
       pill.classList.toggle('is-off', s === 'off');
@@ -149,6 +159,7 @@
       pausing = false;
       window.clearTimeout(pauseTimer);
       envTarget = 1;
+      if (env < 0.06) env = 0.06;          // 起播就有声音，不用等淡入跑完
       setState('on');
       var pr;
       try { pr = audio.play(); } catch (e) { pr = null; }
@@ -219,6 +230,26 @@
       } catch (e) {}
     }
 
+    /* 自愈：音频加载失败或长时间不动（缓存损坏 / SW 响应异常 / 网络抖动）时，
+       换一个带 nosw 参数的地址直连网络重试，最多两次 */
+    var retried = 0;
+    var SRC0 = audio.getAttribute('src');
+    function recover(why) {
+      if (retried >= 2 || !SRC0) return;
+      retried += 1;
+      var sep = SRC0.indexOf('?') === -1 ? '?' : '&';
+      audio.src = SRC0 + sep + 'nosw=1&r=' + retried;
+      try { audio.load(); } catch (e) {}
+      if (wantPlaying) startPlayback();
+      if (window.console) console.warn('[music] recover #' + retried + ' (' + why + ')');
+    }
+    audio.addEventListener('error', function () { recover('error'); });
+    window.setTimeout(function () { if (audio.networkState === 3 && audio.readyState === 0) recover('net-no-source'); }, 6000);
+    window.setTimeout(function () { if (wantPlaying && !blocked && audio.paused === false && (audio.currentTime || 0) < 0.05) recover('stalled'); }, 9000);
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'visible' && wantPlaying && !blocked && audio.paused) startPlayback();
+    });
+
     var m = /[?&]seek=([\d.]+)/.exec(location.search);
     if (m) {
       audio.addEventListener('loadedmetadata', function () {
@@ -236,7 +267,7 @@
     window.__music = {
       audio: audio, tryPlay: startPlayback, pause: fadePause,
       get blocked() { return blocked; }, get env() { return env; },
-      get pausing() { return pausing; }, FADE: FADE
+      get pausing() { return pausing; }, get volWorks() { return volWorks; }, recover: recover, FADE: FADE
     };
   })();
 

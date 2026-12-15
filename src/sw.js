@@ -100,7 +100,13 @@ function audioHandler(req) {
   var key = 'assets/audio/sense-overload.mp3';
   return caches.open(CACHE).then(function (c) {
     return c.match(key).then(function (hit) {
-      if (hit) return respondAudio(req, hit);
+      if (hit) {
+        // 防御：缓存里的音频若被截断，丢弃重取，避免「加载了却放不出声」
+        return hit.clone().blob().then(function (b) {
+          if (b.size > 200000) return respondAudio(req, hit);
+          return c.delete(key).then(function () { return audioHandler(req); });
+        });
+      }
       // 未缓存：自己取完整文件（不带 Range），写缓存，再按 Range 回应
       return fetch(url.href, { cache: 'no-cache' }).then(function (res) {
         if (!res || !res.ok) return res;
@@ -151,6 +157,7 @@ self.addEventListener('fetch', function (e) {
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== location.origin) return;          // 外链（Google Fonts 等）不拦截
+  if (url.searchParams.has('nosw')) return;            // 页面请求自愈时直连网络，不经过 SW
 
   if (isHTML(req)) { e.respondWith(networkFirst(req)); return; }
   if (isAudio(url)) {

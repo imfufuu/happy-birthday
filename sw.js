@@ -4,7 +4,7 @@
  * - 音频支持 Range（206），iOS Safari 可正常播放与拖动
  * 版本号由 build.py 在打包时替换，保证每次部署都能拿到新版本
  */
-var BUILD = '20261214151837';
+var BUILD = '20261215130226';
 var CACHE = 'hb-' + BUILD;
 
 var FONTS = ["assets/fonts/instrument-0.woff2", "assets/fonts/instrument-1.woff2", "assets/fonts/noto-0.woff2", "assets/fonts/noto-1.woff2", "assets/fonts/noto-10.woff2", "assets/fonts/noto-11.woff2", "assets/fonts/noto-12.woff2", "assets/fonts/noto-13.woff2", "assets/fonts/noto-14.woff2", "assets/fonts/noto-15.woff2", "assets/fonts/noto-16.woff2", "assets/fonts/noto-17.woff2", "assets/fonts/noto-18.woff2", "assets/fonts/noto-19.woff2", "assets/fonts/noto-2.woff2", "assets/fonts/noto-20.woff2", "assets/fonts/noto-21.woff2", "assets/fonts/noto-22.woff2", "assets/fonts/noto-23.woff2", "assets/fonts/noto-24.woff2", "assets/fonts/noto-25.woff2", "assets/fonts/noto-26.woff2", "assets/fonts/noto-27.woff2", "assets/fonts/noto-28.woff2", "assets/fonts/noto-29.woff2", "assets/fonts/noto-3.woff2", "assets/fonts/noto-30.woff2", "assets/fonts/noto-31.woff2", "assets/fonts/noto-32.woff2", "assets/fonts/noto-33.woff2", "assets/fonts/noto-34.woff2", "assets/fonts/noto-35.woff2", "assets/fonts/noto-36.woff2", "assets/fonts/noto-37.woff2", "assets/fonts/noto-38.woff2", "assets/fonts/noto-39.woff2", "assets/fonts/noto-4.woff2", "assets/fonts/noto-40.woff2", "assets/fonts/noto-41.woff2", "assets/fonts/noto-42.woff2", "assets/fonts/noto-43.woff2", "assets/fonts/noto-44.woff2", "assets/fonts/noto-45.woff2", "assets/fonts/noto-46.woff2", "assets/fonts/noto-47.woff2", "assets/fonts/noto-48.woff2", "assets/fonts/noto-49.woff2", "assets/fonts/noto-5.woff2", "assets/fonts/noto-50.woff2", "assets/fonts/noto-51.woff2", "assets/fonts/noto-52.woff2", "assets/fonts/noto-53.woff2", "assets/fonts/noto-54.woff2", "assets/fonts/noto-55.woff2", "assets/fonts/noto-56.woff2", "assets/fonts/noto-57.woff2", "assets/fonts/noto-58.woff2", "assets/fonts/noto-59.woff2", "assets/fonts/noto-6.woff2", "assets/fonts/noto-60.woff2", "assets/fonts/noto-61.woff2", "assets/fonts/noto-62.woff2", "assets/fonts/noto-63.woff2", "assets/fonts/noto-64.woff2", "assets/fonts/noto-65.woff2", "assets/fonts/noto-66.woff2", "assets/fonts/noto-67.woff2", "assets/fonts/noto-68.woff2", "assets/fonts/noto-69.woff2", "assets/fonts/noto-7.woff2", "assets/fonts/noto-70.woff2", "assets/fonts/noto-71.woff2", "assets/fonts/noto-72.woff2", "assets/fonts/noto-73.woff2", "assets/fonts/noto-74.woff2", "assets/fonts/noto-75.woff2", "assets/fonts/noto-76.woff2", "assets/fonts/noto-77.woff2", "assets/fonts/noto-78.woff2", "assets/fonts/noto-79.woff2", "assets/fonts/noto-8.woff2", "assets/fonts/noto-80.woff2", "assets/fonts/noto-81.woff2", "assets/fonts/noto-82.woff2", "assets/fonts/noto-83.woff2", "assets/fonts/noto-84.woff2", "assets/fonts/noto-85.woff2", "assets/fonts/noto-86.woff2", "assets/fonts/noto-9.woff2", "assets/fonts/plex-0.woff2", "assets/fonts/plex-1.woff2", "assets/fonts/plex-2.woff2", "assets/fonts/plex-3.woff2"];
@@ -100,7 +100,13 @@ function audioHandler(req) {
   var key = 'assets/audio/sense-overload.mp3';
   return caches.open(CACHE).then(function (c) {
     return c.match(key).then(function (hit) {
-      if (hit) return respondAudio(req, hit);
+      if (hit) {
+        // 防御：缓存里的音频若被截断，丢弃重取，避免「加载了却放不出声」
+        return hit.clone().blob().then(function (b) {
+          if (b.size > 200000) return respondAudio(req, hit);
+          return c.delete(key).then(function () { return audioHandler(req); });
+        });
+      }
       // 未缓存：自己取完整文件（不带 Range），写缓存，再按 Range 回应
       return fetch(url.href, { cache: 'no-cache' }).then(function (res) {
         if (!res || !res.ok) return res;
@@ -151,6 +157,7 @@ self.addEventListener('fetch', function (e) {
   var url;
   try { url = new URL(req.url); } catch (err) { return; }
   if (url.origin !== location.origin) return;          // 外链（Google Fonts 等）不拦截
+  if (url.searchParams.has('nosw')) return;            // 页面请求自愈时直连网络，不经过 SW
 
   if (isHTML(req)) { e.respondWith(networkFirst(req)); return; }
   if (isAudio(url)) {
