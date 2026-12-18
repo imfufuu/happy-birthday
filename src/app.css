@@ -63,6 +63,94 @@ body.chrome-in .music-pill{opacity:1;transform:none}
   .music-pill{padding:9px 13px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom, 0px))}
 }
 
+/* ============ winter ambience ============ */
+.snowfall-canvas{
+  position:fixed;inset:0;z-index:54;width:100%;height:100%;
+  opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .8s var(--ease),visibility .8s;
+}
+.snowfall-canvas.is-visible{opacity:.82;visibility:visible}
+.snow-pill{
+  position:fixed;left:14px;bottom:14px;z-index:66;
+  display:flex;align-items:center;gap:9px;
+  padding:9px 13px;border-radius:999px;
+  border:1px solid rgba(220,232,238,.16);
+  background:rgba(11,8,6,.56);color:var(--paper-dim);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:8.5px;
+  letter-spacing:.16em;text-transform:uppercase;cursor:pointer;
+  opacity:0;transform:translateY(10px);
+  transition:opacity .9s var(--ease),transform .9s var(--ease),border-color .35s,color .35s,background-color .35s;
+  -webkit-tap-highlight-color:transparent;
+}
+body.chrome-in .snow-pill{opacity:1;transform:none}
+.snow-pill:hover,.snow-pill[aria-pressed="true"]{
+  border-color:rgba(205,224,234,.42);color:#e5eef1;background:rgba(30,39,43,.64);
+}
+.snow-glyph{font-size:14px;line-height:1;color:#c8dce5;transition:transform .7s var(--ease),color .35s}
+.snow-pill[aria-pressed="true"] .snow-glyph{color:#f0f7fa;transform:rotate(45deg)}
+@media (max-width:600px){
+  .snow-pill{left:12px;bottom:calc(14px + env(safe-area-inset-bottom, 0px));padding:9px 12px;gap:7px;font-size:8px}
+}
+
+/* ============ winter birthday cake ============ */
+.outro-candles{
+  position:relative;width:min(360px,90vw);height:clamp(218px,30vh,250px);
+  justify-content:center;gap:clamp(32px,7vw,76px);
+}
+.outro-candles .candle.mini{height:calc(100% - 58px);z-index:2}
+.birthday-cake{
+  position:absolute;left:50%;bottom:0;z-index:1;
+  width:clamp(190px,30vw,250px);height:70px;
+  transform:translateX(-50%);border:0;padding:0;background:transparent;
+  cursor:pointer;-webkit-tap-highlight-color:transparent;
+  transition:transform .45s var(--ease),filter .45s var(--ease);
+}
+.birthday-cake:hover{transform:translateX(-50%) translateY(-4px);filter:brightness(1.06)}
+.birthday-cake:active{transform:translateX(-50%) translateY(1px) scale(.98)}
+.birthday-cake:focus-visible{outline:1px solid rgba(233,169,76,.7);outline-offset:7px;border-radius:12px}
+.cake-plate{
+  position:absolute;left:2%;right:2%;bottom:1px;height:12px;border-radius:50%;
+  background:linear-gradient(180deg,#d8c9b0,#9c896a);
+  box-shadow:0 9px 20px rgba(0,0,0,.38),0 1px 0 rgba(255,248,229,.56) inset;
+}
+.cake-body{
+  position:absolute;left:10%;right:10%;bottom:8px;height:44px;
+  border-radius:7px 7px 13px 13px;
+  background:linear-gradient(180deg,#a56c50 0%,#815039 42%,#543326 100%);
+  box-shadow:0 12px 22px rgba(0,0,0,.3),0 1px 0 rgba(255,233,206,.35) inset;
+}
+.cake-body::before{
+  content:"";position:absolute;left:0;right:0;top:16px;height:1px;
+  background:rgba(247,206,144,.38);box-shadow:0 2px 0 rgba(44,25,18,.16);
+}
+.cake-frosting{
+  position:absolute;left:10%;right:10%;bottom:42px;height:20px;
+  border-radius:50% 50% 7px 7px / 14px 14px 7px 7px;
+  background:linear-gradient(180deg,#f1e6d2 0%,#d7c5a7 100%);
+  box-shadow:0 2px 5px rgba(31,20,13,.2);
+}
+.cake-frosting::after{
+  content:"";position:absolute;left:18%;top:12px;width:13px;height:13px;
+  border-radius:0 0 8px 8px;background:#d7c5a7;
+  box-shadow:38px 2px 0 -1px #d7c5a7,78px -1px 0 -2px #d7c5a7,118px 2px 0 -1px #d7c5a7;
+}
+.cake-mark{
+  position:absolute;left:50%;bottom:55px;transform:translateX(-50%);
+  color:var(--seal);font-family:"Noto Serif SC",serif;font-size:15px;
+  text-shadow:0 1px rgba(255,255,255,.45);transition:color .4s,text-shadow .4s;
+}
+.cake-sprinkles{position:absolute;left:25%;right:25%;bottom:20px;height:16px;pointer-events:none}
+.cake-sprinkles i{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--amber);box-shadow:0 0 6px rgba(233,169,76,.28)}
+.cake-sprinkles i:nth-child(1){left:5%;top:4px}
+.cake-sprinkles i:nth-child(2){left:30%;top:10px;background:#e9d5b5}
+.cake-sprinkles i:nth-child(3){left:55%;top:3px}
+.cake-sprinkles i:nth-child(4){left:78%;top:9px;background:#e9d5b5}
+.birthday-cake.is-wished .cake-mark{color:var(--glow);text-shadow:0 0 16px rgba(247,206,144,.9);animation:cakeWish 1.4s var(--ease)}
+.birthday-cake.is-wished .cake-body{box-shadow:0 0 28px rgba(233,169,76,.15),0 12px 22px rgba(0,0,0,.3)}
+@keyframes cakeWish{0%{transform:translateX(-50%) scale(.75);opacity:.35}55%{transform:translateX(-50%) scale(1.35);opacity:1}100%{transform:translateX(-50%) scale(1);opacity:1}}
+html.reduce .birthday-cake.is-wished .cake-mark{animation:none}
+
 /* ============ mood bar (left rail) ============ */
 .moodbar{
   position:fixed;left:20px;top:50%;transform:translateY(-50%);z-index:56;
@@ -109,15 +197,17 @@ html.reduce .moodbar{display:none!important}
 
 .frag{
   position:absolute;left:50%;top:50%;z-index:2;
-  width:min(318px,29vw);
-  background:#EDE3D2;color:#241d16;
-  padding:clamp(18px,2vw,26px) clamp(18px,2.1vw,26px) clamp(16px,1.8vw,22px);
-  box-shadow:0 34px 70px -22px rgba(0,0,0,.85),0 1px 0 rgba(255,255,255,.5) inset;
+  width:min(300px,29vw);
+  background:rgba(237,227,210,.92);color:#30271f;
+  padding:clamp(16px,1.7vw,22px) clamp(16px,1.8vw,23px) clamp(15px,1.6vw,20px);
+  border:1px solid rgba(255,248,232,.18);
+  box-shadow:0 24px 56px -28px rgba(0,0,0,.72),0 1px 0 rgba(255,255,255,.42) inset;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
   cursor:pointer;
   -webkit-tap-highlight-color:transparent;
   isolation:isolate;
   will-change:transform,opacity;
-  transition:box-shadow .4s var(--ease);
+  transition:box-shadow .4s var(--ease),background-color .4s var(--ease);
 }
 .frag::before{
   content:"";position:absolute;inset:0;z-index:-1;opacity:.5;pointer-events:none;
@@ -127,7 +217,7 @@ html.reduce .moodbar{display:none!important}
 .frag::after{
   content:"";position:absolute;inset:8px;border:1px solid rgba(25,20,16,.1);pointer-events:none;
 }
-.frag:hover{box-shadow:0 44px 90px -20px rgba(0,0,0,.95),0 0 0 1px rgba(233,169,76,.4)}
+.frag:hover{background:rgba(242,233,217,.98);box-shadow:0 32px 64px -26px rgba(0,0,0,.82),0 0 0 1px rgba(233,169,76,.32)}
 .frag-no{
   display:flex;justify-content:space-between;align-items:baseline;gap:10px;
   font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:8.5px;
@@ -136,12 +226,12 @@ html.reduce .moodbar{display:none!important}
 }
 .frag-no b{font-weight:400;font-family:"Noto Serif SC",serif;letter-spacing:.3em;font-size:10px;color:#8a7a62}
 .frag p{
-  font-size:clamp(12px,0.98vw,13.6px);line-height:1.98;letter-spacing:.045em;
-  color:#241d16;position:relative;z-index:1;
+  font-size:clamp(12px,0.92vw,13.2px);line-height:1.88;letter-spacing:.045em;
+  color:#332a21;position:relative;z-index:1;
 }
 .frag p.sign{font-weight:900;letter-spacing:.1em;margin-top:.7em;color:#1c1510}
-.frag--center{background:#E8DCC6;width:min(292px,26.5vw)}
-.frag--center p{font-size:clamp(13px,1.16vw,16.5px);font-weight:900;letter-spacing:.13em;line-height:1.9}
+.frag--center{background:rgba(232,220,198,.96);width:min(300px,29vw)}
+.frag--center p{font-size:clamp(12px,.96vw,14px);font-weight:900;letter-spacing:.1em;line-height:1.85}
 .seal-float{
   position:absolute;left:50%;top:50%;z-index:4;width:64px;height:64px;border-radius:50%;
   border:2px solid var(--seal);color:var(--seal);

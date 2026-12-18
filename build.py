@@ -190,7 +190,10 @@ tpl = tpl.replace("</style>", '</style>\n<link rel="stylesheet" href="assets/app
 
 # ---------- 7. 固定 UI（音乐钮、侧栏导航） ----------
 fixed_ui = '''
-  <!-- music pill + mood nav -->
+  <!-- winter + music controls, mood nav -->
+  <button class="snow-pill" id="snowToggle" type="button" aria-label="开启飘雪氛围" aria-pressed="false">
+    <span class="snow-glyph" aria-hidden="true">❄</span><span class="snow-label">让雪落一会儿</span>
+  </button>
   <button class="music-pill" id="musicPill" type="button" aria-label="音乐《感官过载》开关" aria-pressed="false">
     <span class="mp-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     <span class="mp-text">感官过载</span>
@@ -218,7 +221,7 @@ assert "</body>" in tpl
 tpl = tpl.replace("</body>", inject + "</body>", 1)
 (ASSETS / "app.js").write_text(js, encoding="utf-8")
 
-DEFAULT_DAYS = 840   # 静态默认值（基准日 2024-09-01 → 2026-12-14），运行时由 JS 按访客日期重算
+DEFAULT_DAYS = 840   # 静态默认值（2026-12-14 生日当天为第 840 天），运行时由 JS 按访客日期重算
 tpl = tpl.replace("@@DS@@", '<span class="dyn-days" data-days>' + str(DEFAULT_DAYS) + "</span>")
 tpl = tpl.replace("@@D@@", str(DEFAULT_DAYS))
 assert "@@" not in tpl.replace("@@ -", ""), "未解析的占位符"
