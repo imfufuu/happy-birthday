@@ -68,6 +68,163 @@
     return r.top < window.innerHeight && r.bottom > 0;
   }
 
+  function initWinter() {
+    var button = $('#snowToggle');
+    var cake = $('#birthdayCake');
+    var canvas = document.createElement('canvas');
+    canvas.id = 'snowfallCanvas';
+    canvas.className = 'snowfall-canvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+
+    var ctx = null;
+    try { ctx = canvas.getContext('2d'); } catch (e) {}
+    if (!ctx) {
+      if (button) button.hidden = true;
+      return;
+    }
+
+    var width = 0, height = 0, dpr = 1;
+    var enabled = false, flakes = [], bursts = [];
+    var raf = 0, staticBurstTimer = null;
+
+    function seedFlakes() {
+      var count = clamp(Math.round(width / 22), 28, 68);
+      flakes = [];
+      for (var i = 0; i < count; i++) {
+        flakes.push({
+          x: Math.random() * width, y: Math.random() * height,
+          r: 0.7 + Math.random() * 1.8,
+          speed: 0.18 + Math.random() * 0.52,
+          drift: (Math.random() - 0.5) * 0.32,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.16 + Math.random() * 0.36
+        });
+      }
+    }
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      seedFlakes();
+      if (enabled || bursts.length) requestRender();
+    }
+
+    function drawFrame(advance) {
+      ctx.clearRect(0, 0, width, height);
+      if (enabled) {
+        flakes.forEach(function (f) {
+          if (advance) {
+            f.y += f.speed;
+            f.x += f.drift + Math.sin(f.y * 0.012 + f.phase) * 0.13;
+            if (f.y > height + 4) { f.y = -4; f.x = Math.random() * width; }
+            if (f.x < -4) f.x = width + 4;
+            if (f.x > width + 4) f.x = -4;
+          }
+          ctx.globalAlpha = f.alpha;
+          ctx.fillStyle = '#e8f1f4';
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      var keep = [];
+      bursts.forEach(function (p) {
+        if (advance) {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.012;
+          p.age += 1;
+        }
+        var progress = p.age / p.life;
+        if (progress >= 1) return;
+        keep.push(p);
+        ctx.globalAlpha = 0.72 * (1 - progress);
+        ctx.strokeStyle = '#e5eef2';
+        ctx.lineWidth = 0.8;
+        ctx.beginPath();
+        ctx.moveTo(p.x - p.r, p.y); ctx.lineTo(p.x + p.r, p.y);
+        ctx.moveTo(p.x, p.y - p.r); ctx.lineTo(p.x, p.y + p.r);
+        ctx.stroke();
+        ctx.fillStyle = '#f4e5c9';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, Math.max(0.7, p.r * 0.28), 0, Math.PI * 2);
+        ctx.fill();
+      });
+      bursts = keep;
+      ctx.globalAlpha = 1;
+      canvas.classList.toggle('is-visible', enabled || bursts.length > 0);
+    }
+
+    function tick() {
+      raf = 0;
+      drawFrame(true);
+      if (!reduce && (enabled || bursts.length)) raf = window.requestAnimationFrame(tick);
+    }
+
+    function requestRender() {
+      if (reduce) {
+        drawFrame(false);
+        if (bursts.length) {
+          window.clearTimeout(staticBurstTimer);
+          staticBurstTimer = window.setTimeout(function () {
+            bursts = [];
+            drawFrame(false);
+          }, 900);
+        }
+        return;
+      }
+      if (!raf) raf = window.requestAnimationFrame(tick);
+    }
+
+    function burst(x, y) {
+      for (var i = 0; i < 22; i++) {
+        var angle = Math.random() * Math.PI * 2;
+        var speed = 0.45 + Math.random() * 1.65;
+        bursts.push({
+          x: x, y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.35,
+          r: 1.7 + Math.random() * 2.8,
+          life: 38 + Math.floor(Math.random() * 24),
+          age: 0
+        });
+      }
+      requestRender();
+    }
+
+    if (button) {
+      button.addEventListener('click', function () {
+        enabled = !enabled;
+        button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+        button.setAttribute('aria-label', enabled ? '关闭飘雪氛围' : '开启飘雪氛围');
+        var label = $('.snow-label', button);
+        if (label) label.textContent = enabled ? '雪正轻轻落下' : '让雪落一会儿';
+        requestRender();
+      });
+    }
+
+    if (cake) {
+      cake.addEventListener('click', function () {
+        var wished = cake.getAttribute('aria-pressed') !== 'true';
+        cake.classList.toggle('is-wished', wished);
+        cake.setAttribute('aria-pressed', wished ? 'true' : 'false');
+        cake.setAttribute('aria-label', wished ? '愿望已收到，再点一次重新许愿' : '点一下蛋糕，收下一场冬日雪花');
+        var r = cake.getBoundingClientRect();
+        burst(r.left + r.width / 2, r.top + r.height / 2);
+      });
+    }
+
+    window.addEventListener('resize', resize, { passive: true });
+    resize();
+  }
+  initWinter();
+
   window.setTimeout(function () { document.body.classList.add('chrome-in'); }, 500);
 
   // 预载层看门狗：万一入场动画被中断（后台标签、快速连刷），绝不让黑色预载层留在屏幕上
@@ -271,7 +428,7 @@
     };
   })();
 
-  /* ---------- Service Worker：音乐 / 字体只下载一次（下次打开直接读缓存） ---------- */
+  /* ---------- Service Worker：缓存静态资源，音乐由浏览器按 Range 流式加载 ---------- */
   (function initSW() {
     if (!('serviceWorker' in navigator)) return;
     if (!(location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname))) return;
@@ -290,16 +447,6 @@
       var v = meta ? meta.getAttribute('content') : '';
       navigator.serviceWorker.register('sw.js' + (v ? '?v=' + v : '')).then(function (reg) {
         try { if (reg.update) reg.update(); } catch (e) {}
-        function warm() {
-          try {
-            var conn = navigator.connection || {};
-            if (conn.saveData) return;                // 省流量模式：不预热
-            var sw = reg.active || navigator.serviceWorker.controller;
-            if (sw) sw.postMessage({ type: 'warm-audio' });   // 首次访问就把音乐写进缓存
-          } catch (e) {}
-        }
-        if (reg.active) warm();
-        if (navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(warm);
       }).catch(function () {});
     });
   })();
@@ -307,12 +454,14 @@
   /* ============================================================
      2 · LIGHTBOX —— 单句放大（点击纸片 / 纸团）
      ============================================================ */
-  /* ---------- 动态天数：当前日期 − 2024-09-01 ---------- */
-  var DAY_EPOCH = new Date(2024, 8, 1);              // 2024-09-01，本地时区零点
+  /* ---------- 动态天数：生日当天固定为第 840 天 ---------- */
+  var DAY_REFERENCE = new Date(2026, 11, 14);          // 生日：2026-12-14（本地时区零点）
+  var DAY_REFERENCE_COUNT = 840;
   function computeDays() {
     var n = new Date();
     var today = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-    return Math.max(0, Math.round((today.getTime() - DAY_EPOCH.getTime()) / 86400000));
+    var offset = Math.round((today.getTime() - DAY_REFERENCE.getTime()) / 86400000);
+    return Math.max(0, DAY_REFERENCE_COUNT + offset);
   }
   var DAYS = computeDays();
   function applyDays() {
@@ -425,17 +574,8 @@
   var letterBuilt = false;
   var dragSuppressClick = false;
 
-  // 8 张纸片：1 张居中（第 7 句 · 表白），7 张环绕
-  var SLOTS = [
-    { x: -0.76, y: -0.60, r: 6.5 },
-    { x: 0.00, y: -1.02, r: -2.5 },
-    { x: 0.78, y: -0.58, r: -7 },
-    { x: 0.94, y: 0.20, r: 4 },
-    { x: 0.46, y: 0.86, r: -5.5 },
-    { x: -0.48, y: 0.86, r: 5 },
-    { x: 0.00, y: 0.04, r: 0 },      // 中央 · 表白
-    { x: -0.94, y: 0.14, r: -4 }
-  ];
+  // 8 张纸片用 4×2 网格铺开，避免长段文字叠成一团；每张保留轻微纸片倾斜。
+  var CARD_ROTATIONS = [6.5, -2.5, -7, 4, -5.5, 5, 0, -4];
   var CENTER_SPEC = 6;
 
   function buildLetter() {
@@ -472,7 +612,7 @@
         el.appendChild(p);
       });
       stage.appendChild(el);
-      frags.push({ el: el, spec: si, x: 0, y: 0, rot: 0, relX: SLOTS[si].x, relY: SLOTS[si].y, userMoved: false });
+      frags.push({ el: el, spec: si, x: 0, y: 0, rot: 0, userMoved: false });
     });
 
     var seal = document.createElement('span');
@@ -514,11 +654,13 @@
     var stage = $('.letter-stage', root);
     if (!stage) return;
     var vw = window.innerWidth;
-    letterMode = (vw < 900 || (!fine && vw < 760) || reduce) ? 'flow' : 'stack';
+    var vh = window.innerHeight;
+    letterMode = (vw < 1000 || vh < 760 || reduce) ? 'flow' : 'stack';
     root.classList.toggle('flow', letterMode === 'flow');
 
     if (letterMode === 'flow') {
       frags.forEach(function (f) {
+        f.el.style.width = '';
         f.el.style.transform = '';
         f.el.style.zIndex = '';
         if (hasGsap && !reduce) gsap.set(f.el, { clearProps: 'transform,opacity' });
@@ -528,29 +670,37 @@
       return;
     }
 
-    var sh = stage.clientHeight || window.innerHeight;
+    var sh = stage.clientHeight || vh;
     var sw = stage.clientWidth || vw;
-    var ax = clamp(sw / 2 - 195, 110, 520);
-    var ay = clamp(sh / 2 - 150, 80, 262);
+    var cols = 4;
+    var gapX = clamp(sw * 0.025, 20, 36);
+    var side = clamp(sw * 0.035, 28, 48);
+    var cardWidth = Math.min(300, (sw - side * 2 - gapX * (cols - 1)) / cols);
+    var rowHeights = [0, 0];
 
-    // 先量高度，再做纵向避让（顶部 II / 中央 / 底部）
-    var hs = frags.map(function (f) { return f.el.offsetHeight || 240; });
-    var topLimit = 88 - sh / 2;                 // 标题下方
-    var botLimit = sh / 2 - 40;                 // 底部安全边
-    var y1 = Math.max(SLOTS[1].y * ay, topLimit + hs[1] / 2);          // II 不压标题
-    var y6 = SLOTS[6].y * ay;
-    y6 = Math.max(y6, y1 + hs[1] / 2 + 14 + hs[6] / 2);                // 中央卡在 II 之下
-    y6 = Math.min(y6, botLimit - hs[6] / 2);
+    // 先用统一卡宽测量每行最高卡片，再把两行均匀放进可视区域。
+    frags.forEach(function (f, i) {
+      f.el.style.width = cardWidth + 'px';
+      var row = Math.floor(i / cols);
+      rowHeights[row] = Math.max(rowHeights[row], f.el.offsetHeight || 220);
+    });
+
+    var gapY = clamp(sh * 0.035, 20, 30);
+    var topLimit = -sh / 2 + clamp(sh * 0.11, 72, 96); // 给章节提示留出呼吸空间
+    var bottomLimit = sh / 2 - clamp(sh * 0.05, 28, 44);
+    var available = Math.max(0, bottomLimit - topLimit);
+    var rowsHeight = rowHeights[0] + rowHeights[1];
+    if (rowsHeight + gapY > available) gapY = Math.max(8, available - rowsHeight);
+    var spare = Math.max(0, available - rowsHeight - gapY);
+    var firstCenter = topLimit + spare / 2 + rowHeights[0] / 2;
+    var secondCenter = firstCenter + rowHeights[0] / 2 + gapY + rowHeights[1] / 2;
 
     frags.forEach(function (f, i) {
-      var targetX = f.relX * ax;
-      var targetY = f.relY * ay;
-      if (i === 1) targetY = y1;
-      if (i === 6) targetY = y6;
-      if (i === 4 || i === 5) targetY = Math.min(targetY, botLimit - hs[i] / 2);
-      if (i === 2 || i === 3) targetY = Math.min(targetY, botLimit - hs[i] / 2);
-      if (i === 0 || i === 7) targetY = Math.max(Math.min(targetY, botLimit - hs[i] / 2), topLimit + hs[i] / 2 - 220);
-      f.rot = SLOTS[i].r;
+      var col = i % cols;
+      var row = Math.floor(i / cols);
+      var targetX = (col - (cols - 1) / 2) * (cardWidth + gapX);
+      var targetY = row === 0 ? firstCenter : secondCenter;
+      f.rot = CARD_ROTATIONS[i];
       f.x = targetX; f.y = targetY;
       if (hasGsap && !reduce) gsap.set(f.el, { xPercent: -50, yPercent: -50, x: targetX, y: targetY, rotation: f.rot, zIndex: i === CENTER_SPEC ? 6 : 2 + (i % 3) });
       else { f.el.style.transform = 'translate(-50%,-50%) translate(' + targetX + 'px,' + targetY + 'px) rotate(' + f.rot + 'deg)'; }
@@ -621,9 +771,6 @@
             dragSuppressClick = true;
             f.userMoved = true;
             var stage = $('.letter-stage', letterSection);
-            var ax = clamp(stage.clientWidth / 2 - 195, 110, 520);
-            var ay = clamp(stage.clientHeight / 2 - 150, 80, 262);
-            f.relX = f.x / ax; f.relY = f.y / ay;
             gsap.to(el, { rotation: f.rot + (Math.random() - 0.5) * 7, duration: 0.5, ease: 'power2.out', overwrite: 'auto' });
           }
           el.style.zIndex = f.spec === 4 ? 6 : 2 + (f.spec % 3);
