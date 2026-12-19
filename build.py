@@ -80,11 +80,11 @@ _skip = re.search(r'\n\s*<button class="skip mono" id="skip">.*?</button>', tpl,
 assert _skip, "skip button not found"
 tpl = tpl[: _skip.start()] + tpl[_skip.end():]
 
-# ---------- 3. 换掉 05 letter 段，插入 05b tear 段 ----------
+# ---------- 3. 替换 05 letter 段为互动花枝信笺，插入 05b tear 段 ----------
 m = re.search(r'  <!-- 05 · letter -->.*?</section>\n', tpl, re.S)
 assert m, "letter section not found"
-letter_new = '''  <!-- 05 · letter —— 八张纸片，一封信（内容由脚本按信件数据生成） -->
-  <section class="scene letter" id="letter" aria-label="信 · 八张纸片">
+letter_new = '''  <!-- 05 · letter —— 花枝信笺，八段心意由脚本逐段点亮 -->
+  <section class="scene letter" id="letter" aria-label="信 · 花枝中的八段记忆">
     <noscript><div class="noscript-letter">NOSCRIPT_LETTER_HTML</div></noscript>
   </section>
 
@@ -190,15 +190,12 @@ tpl = tpl.replace("</style>", '</style>\n<link rel="stylesheet" href="assets/app
 
 # ---------- 7. 固定 UI（音乐钮、侧栏导航） ----------
 fixed_ui = '''
-  <!-- winter + music controls, mood nav -->
-  <button class="snow-pill" id="snowToggle" type="button" aria-label="开启飘雪氛围" aria-pressed="false">
-    <span class="snow-glyph" aria-hidden="true">❄</span><span class="snow-label">让雪落一会儿</span>
-  </button>
+  <!-- music control + mood nav -->
   <button class="music-pill" id="musicPill" type="button" aria-label="音乐《感官过载》开关" aria-pressed="false">
     <span class="mp-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-    <span class="mp-text">感官过载</span>
+    <span class="mp-text">背景音乐</span>
     <span class="mp-sep" aria-hidden="true"></span>
-    <span class="mp-state" id="mpState">On air</span>
+    <span class="mp-state" id="mpState">点我播放</span>
   </button>
   <nav class="moodbar" id="moodbar" aria-label="章节导航"></nav>
 '''
@@ -221,7 +218,7 @@ assert "</body>" in tpl
 tpl = tpl.replace("</body>", inject + "</body>", 1)
 (ASSETS / "app.js").write_text(js, encoding="utf-8")
 
-DEFAULT_DAYS = 840   # 静态默认值（2026-12-14 生日当天为第 840 天），运行时由 JS 按访客日期重算
+DEFAULT_DAYS = 840   # 静态默认值（2026-12-19 锚点当天为第 840 天），运行时由 JS 按访客日期重算
 tpl = tpl.replace("@@DS@@", '<span class="dyn-days" data-days>' + str(DEFAULT_DAYS) + "</span>")
 tpl = tpl.replace("@@D@@", str(DEFAULT_DAYS))
 assert "@@" not in tpl.replace("@@ -", ""), "未解析的占位符"

@@ -9,6 +9,7 @@
 <meta property="og:title" content="生日快乐，沈涵盈">
 <meta property="og:description" content="一张只印一份的生日校样。吹灭蜡烛，才看得清。">
 <meta property="og:type" content="website">
+<link rel="preload" href="assets/audio/sense-overload.mp3" as="audio" type="audio/mpeg" fetchpriority="high">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&family=Instrument+Serif:ital@0;1&family=Noto+Serif+SC:wght@200;400;900&display=swap" rel="stylesheet">
@@ -939,6 +940,9 @@ html.reduce.no-hold .seam{height:auto}
   if (candle) {
     candle.addEventListener('click', function () { openGate(false); });
   }
+  document.addEventListener('birthday:music-one-second', function () {
+    if (!gateDone) openGate(false);
+  }, { once: true });
   document.addEventListener('keydown', function (e) {
     if (gateDone) return;
     if (e.target && e.target.closest && e.target.closest('a,button')) return;
@@ -1170,7 +1174,7 @@ html.reduce.no-hold .seam{height:auto}
       scrollTrigger: { trigger: '#baseline', start: 'top bottom', end: 'bottom top', scrub: 0.8 }
     });
 
-    // 05 段的纸片由脚本生成，这里只做提示语入场（旧选择器已随信件改版失效）
+    // 05 段的花枝信笺由脚本生成，这里只为提示语做轻微入场
     gsap.from('.letter-cue', {
       opacity: 0, y: 16, duration: 1, ease: 'power2.out',
       scrollTrigger: { trigger: '#letter', start: 'top 78%', once: true }

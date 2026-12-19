@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>致涵盈 · 第 840 天</title>
 <meta name="description" content="认识涵盈的第 840 天。有些话平时难以开口，今天认真写给你。">
-<meta name="build" content="20261218134930">
+<meta name="build" content="20261219030751">
 <meta name="theme-color" content="#0B0806">
 <meta property="og:title" content="致涵盈 · 生日快乐">
 <meta property="og:description" content="这封信写了 840 天。吹灭蜡烛，才看得清。">
 <meta property="og:type" content="website">
+<link rel="preload" href="assets/audio/sense-overload.mp3" as="audio" type="audio/mpeg" fetchpriority="high">
 <link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -724,8 +725,8 @@ html.reduce.no-hold .seam{height:auto}
     </div>
   </section>
 
-  <!-- 05 · letter —— 八张纸片，一封信（内容由脚本按信件数据生成） -->
-  <section class="scene letter" id="letter" aria-label="信 · 八张纸片">
+  <!-- 05 · letter —— 花枝信笺，八段心意由脚本逐段点亮 -->
+  <section class="scene letter" id="letter" aria-label="信 · 花枝中的八段记忆">
     <noscript><div class="noscript-letter"><p class="sal ">涵盈：</p><p class="">生日快乐！今天是我们认识的第840天。初中三年像一本翻得很快的书，转眼已到尾声。借着这个日子，我想把平时难以开口的话，认真写给你。</p><p class="">还记得吗？那个微凉的秋日，我们第一次目光相遇。那时我们都还带着几分懵懂，可就是那一眼，像有风轻轻掠过心湖，让我心里生出一种说不清的感觉——美好的、令人向往的、让人心动的。后来我常想，也许很多故事，都是从一次不经意的对视开始的。</p><p class="">几个月后，我们约在铺着薄薄一层落叶的马路上散步。那是我第一次和女生独处，紧张得手心冒汗。可一见到你，所有不安都散了。落叶在脚下沙沙作响，那是我们一起走过的第一个冬天。</p><p class="">再后来，不知怎么，我们渐渐少了交集，话也少了。看到你和其他同学玩得开心，我心里会悄悄失落。那种失落不重，却像冬天窗上的一层雾，擦掉了，过一会儿又浮上来。</p><p class="">去年冬天，我们的关系又慢慢暖起来。我坐公交车到你楼下，你家附近的马路边，几株腊梅开了，淡黄的花朵缀在枝头，风一吹，香气就一阵一阵飘过来。你还笑我穿黑色羽绒服——这件事我可记得清清楚楚。那是第二个冬天，也是我记忆里很亮的一个冬天。</p><p class="">今年冬天，我们走得更近了。虽然今年秋游前有些小波折，但那些迟来的心里话，让我们把关系说清楚了。听你说有决心和我一起考高中，我真的很感动。那一刻我忽然觉得，未来不再只是一个模糊的词，而是可以和你一起努力的方向。</p><p class="">很高兴能认识你。你直率、自由，像风一样坦荡，也像光一样明亮。我相信我们会有美好的未来。这个世界上，两个人能相遇、相知、彼此喜欢，多么难得。我喜欢你，也不想只做初中三年的同学、最后留下遗憾。所以我想好好珍惜这个机会，把每一个平凡的日子，都过得认真一点。</p><p class="">生日快乐，涵盈。愿新的一岁，你依然自由、明亮，也愿我们并肩走过更多个冬天。</p><p class="">——想陪你过每一个生日的人</p></div></noscript>
   </section>
 
@@ -803,15 +804,12 @@ html.reduce.no-hold .seam{height:auto}
   </section>
 
 
-  <!-- winter + music controls, mood nav -->
-  <button class="snow-pill" id="snowToggle" type="button" aria-label="开启飘雪氛围" aria-pressed="false">
-    <span class="snow-glyph" aria-hidden="true">❄</span><span class="snow-label">让雪落一会儿</span>
-  </button>
+  <!-- music control + mood nav -->
   <button class="music-pill" id="musicPill" type="button" aria-label="音乐《感官过载》开关" aria-pressed="false">
     <span class="mp-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
-    <span class="mp-text">感官过载</span>
+    <span class="mp-text">背景音乐</span>
     <span class="mp-sep" aria-hidden="true"></span>
-    <span class="mp-state" id="mpState">On air</span>
+    <span class="mp-state" id="mpState">点我播放</span>
   </button>
   <nav class="moodbar" id="moodbar" aria-label="章节导航"></nav>
 
@@ -943,6 +941,9 @@ html.reduce.no-hold .seam{height:auto}
   if (candle) {
     candle.addEventListener('click', function () { openGate(false); });
   }
+  document.addEventListener('birthday:music-one-second', function () {
+    if (!gateDone) openGate(false);
+  }, { once: true });
   document.addEventListener('keydown', function (e) {
     if (gateDone) return;
     if (e.target && e.target.closest && e.target.closest('a,button')) return;
@@ -1174,7 +1175,7 @@ html.reduce.no-hold .seam{height:auto}
       scrollTrigger: { trigger: '#baseline', start: 'top bottom', end: 'bottom top', scrub: 0.8 }
     });
 
-    // 05 段的纸片由脚本生成，这里只做提示语入场（旧选择器已随信件改版失效）
+    // 05 段的花枝信笺由脚本生成，这里只为提示语做轻微入场
     gsap.from('.letter-cue', {
       opacity: 0, y: 16, duration: 1, ease: 'power2.out',
       scrollTrigger: { trigger: '#letter', start: 'top 78%', once: true }
