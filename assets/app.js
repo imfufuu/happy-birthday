@@ -69,7 +69,6 @@
   }
 
   function initWinter() {
-    var button = $('#snowToggle');
     var cake = $('#birthdayCake');
     var canvas = document.createElement('canvas');
     canvas.id = 'snowfallCanvas';
@@ -79,26 +78,23 @@
 
     var ctx = null;
     try { ctx = canvas.getContext('2d'); } catch (e) {}
-    if (!ctx) {
-      if (button) button.hidden = true;
-      return;
-    }
+    if (!ctx) return;
 
     var width = 0, height = 0, dpr = 1;
-    var enabled = false, flakes = [], bursts = [];
+    var enabled = true, flakes = [], bursts = [];
     var raf = 0, staticBurstTimer = null;
 
     function seedFlakes() {
-      var count = clamp(Math.round(width / 22), 28, 68);
+      var count = clamp(Math.round(width / 30), 24, 52);
       flakes = [];
       for (var i = 0; i < count; i++) {
         flakes.push({
           x: Math.random() * width, y: Math.random() * height,
-          r: 0.7 + Math.random() * 1.8,
-          speed: 0.18 + Math.random() * 0.52,
-          drift: (Math.random() - 0.5) * 0.32,
+          r: 0.6 + Math.random() * 1.4,
+          speed: 0.12 + Math.random() * 0.4,
+          drift: (Math.random() - 0.5) * 0.24,
           phase: Math.random() * Math.PI * 2,
-          alpha: 0.16 + Math.random() * 0.36
+          alpha: 0.1 + Math.random() * 0.24
         });
       }
     }
@@ -198,17 +194,6 @@
       requestRender();
     }
 
-    if (button) {
-      button.addEventListener('click', function () {
-        enabled = !enabled;
-        button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-        button.setAttribute('aria-label', enabled ? '关闭飘雪氛围' : '开启飘雪氛围');
-        var label = $('.snow-label', button);
-        if (label) label.textContent = enabled ? '雪正轻轻落下' : '让雪落一会儿';
-        requestRender();
-      });
-    }
-
     if (cake) {
       cake.addEventListener('click', function () {
         var wished = cake.getAttribute('aria-pressed') !== 'true';
@@ -261,6 +246,7 @@
     var wantPlaying = true;     // 用户意图
     var pausing = false;        // 正在淡出等待暂停
     var pauseTimer = null;
+    var firstCandleBlown = false;
     var env = 0;                // 0..1 包络
     var envTarget = 0;
     var tail = 1;               // 曲尾退场 / 循环回绕的平滑系数
@@ -282,6 +268,10 @@
       // 曲尾最后 20s 柔和退场；循环回绕时把系数平滑拉回 1（避免音量跳变）
       var dur = audio.duration || 116;
       var t = audio.currentTime || 0;
+      if (!firstCandleBlown && !audio.paused && t >= 1) {
+        firstCandleBlown = true;
+        document.dispatchEvent(new Event('birthday:music-one-second'));
+      }
       var tailDesired = 1 - sm01((t - (dur - 20)) / 20);
       tail += (tailDesired - tail) * Math.min(1, dt * 6);
       audio.volume = clamp(TARGET * e * tail, 0, MAXV);
@@ -308,7 +298,7 @@
       pill.classList.toggle('is-blocked', s === 'blocked');
       pill.setAttribute('aria-pressed', s === 'on' ? 'true' : 'false');
       pill.setAttribute('aria-label', (s === 'on' ? '暂停' : '播放') + '音乐《感官过载》');
-      if (stateEl) stateEl.textContent = s === 'on' ? 'On air' : s === 'off' ? 'Paused' : 'Tap to play';
+      if (stateEl) stateEl.textContent = s === 'on' ? '正在播放' : s === 'off' ? '已暂停' : '点我播放';
     }
 
     function startPlayback() {
@@ -414,12 +404,12 @@
       });
     }
 
-    // 打开即尝试自动播放；若被浏览器拦截，第一次点击 / 按键会接上（音乐按钮除外）
+    // 尽早尝试自动播放；若被浏览器拦截，首个手势会接上（音乐按钮除外）
     var kicked = false;
     function kick() { if (kicked) return; kicked = true; startPlayback(); }
-    if (audio.readyState >= 2) window.setTimeout(kick, 60);
-    else audio.addEventListener('canplaythrough', function () { window.setTimeout(kick, 60); }, { once: true });
-    window.setTimeout(kick, 1500);
+    if (audio.readyState >= 2) window.setTimeout(kick, 30);
+    else audio.addEventListener('canplay', function () { window.setTimeout(kick, 30); }, { once: true });
+    window.setTimeout(kick, 250);
 
     window.__music = {
       audio: audio, tryPlay: startPlayback, pause: fadePause,
@@ -452,10 +442,10 @@
   })();
 
   /* ============================================================
-     2 · LIGHTBOX —— 单句放大（点击纸片 / 纸团）
+     2 · LIGHTBOX —— 单段放大（点击星光或纸团）
      ============================================================ */
-  /* ---------- 动态天数：生日当天固定为第 840 天 ---------- */
-  var DAY_REFERENCE = new Date(2026, 11, 14);          // 生日：2026-12-14（本地时区零点）
+  /* ---------- 动态天数：12 月 19 日当天固定为第 840 天 ---------- */
+  var DAY_REFERENCE = new Date(2026, 11, 19);          // 生日锚点：2026-12-19（本地时区零点）
   var DAY_REFERENCE_COUNT = 840;
   function computeDays() {
     var n = new Date();
@@ -566,17 +556,45 @@
   });
 
   /* ============================================================
-     3 · LETTER STACK —— 05 · 九张纸片
+     3 · LETTER BLOOM —— 花枝信笺：一枚星光，读一段心意
      ============================================================ */
   var letterSection = $('#letter');
-  var frags = [];
-  var letterMode = 'stack'; // 'stack' | 'flow'
+  var letterMarkers = [];
+  var letterMode = 'orbit';
   var letterBuilt = false;
-  var dragSuppressClick = false;
+  var activeLetter = 0;
+  var letterPanel = null;
+  var letterCounter = null;
+  var letterTitle = null;
+  var letterPreview = null;
+  var letterOpen = null;
 
-  // 8 张纸片用 4×2 网格铺开，避免长段文字叠成一团；每张保留轻微纸片倾斜。
-  var CARD_ROTATIONS = [6.5, -2.5, -7, 4, -5.5, 5, 0, -4];
-  var CENTER_SPEC = 6;
+  function previewText(text, limit) {
+    var chars = Array.from(String(text || '').replace(/\s+/g, ' ').trim());
+    return chars.length > limit ? chars.slice(0, limit).join('') + '…' : chars.join('');
+  }
+
+  function makeLetterWreath() {
+    var wreath = document.createElement('div');
+    wreath.className = 'letter-wreath';
+    wreath.setAttribute('aria-hidden', 'true');
+    var petals = '';
+    for (var i = 0; i < 8; i++) {
+      var angle = i * 45;
+      petals += '<ellipse cx="400" cy="148" rx="15" ry="37" transform="rotate(' + angle + ' 400 400)"/>';
+      petals += '<path d="M400 179 C384 207 385 229 400 247 C415 229 416 207 400 179Z" transform="rotate(' + angle + ' 400 400)"/>';
+    }
+    wreath.innerHTML = '<svg viewBox="0 0 800 800" focusable="false" aria-hidden="true">' +
+      '<circle class="lw-ring lw-ring--outer" cx="400" cy="400" r="337"/>' +
+      '<circle class="lw-ring lw-ring--dash" cx="400" cy="400" r="314"/>' +
+      '<circle class="lw-ring lw-ring--inner" cx="400" cy="400" r="258"/>' +
+      '<circle class="lw-ring lw-ring--core" cx="400" cy="400" r="210"/>' +
+      '<g class="lw-petals">' + petals + '</g>' +
+      '<path class="lw-cross" d="M400 58v34m0 616v34M58 400h34m616 0h34"/>' +
+      '<path class="lw-cross lw-cross--diagonal" d="M158 158l24 24m436 436 24 24m0-484-24 24M182 618l-24 24"/>' +
+      '</svg>';
+    return wreath;
+  }
 
   function buildLetter() {
     if (letterBuilt) return;
@@ -589,63 +607,108 @@
 
     var cue = document.createElement('div');
     cue.className = 'letter-cue';
-    cue.innerHTML = '<span class="mono lc-txt">05 / A Letter · 八张纸片，一封信</span><span class="latin">click one, read it whole</span>';
+    cue.innerHTML = '<span class="mono lc-txt">05 / A Letter · 藏在花枝里的几句话</span><span class="latin">点亮一枚星光，让一段心意浮现</span>';
     stage.appendChild(cue);
+    stage.appendChild(makeLetterWreath());
 
-    LIGHTBOX_SPEC.forEach(function (spec, si) {
-      var el = document.createElement('article');
-      el.className = 'frag' + (si === CENTER_SPEC ? ' frag--center' : '');
-      el.tabIndex = 0;
-      el.setAttribute('role', 'button');
-      el.setAttribute('aria-label', '第 ' + (si + 1) + ' 句 · 点开细读');
-      el.dataset.spec = si;
-      var head = document.createElement('div');
-      head.className = 'frag-no';
-      head.innerHTML = '<b>' + spec.no + '</b><span>' + (si + 1) + ' / ' + LIGHTBOX_SPEC.length + '</span>';
-      el.appendChild(head);
-      spec.idx.forEach(function (pi) {
-        var d = data[pi]; if (!d) return;
-        var p = document.createElement('p');
-        if (d.cls === 'salutation') p.className = 'sal';
-        if (d.cls === 'sign') p.style.fontWeight = '900';
-        p.textContent = d.text;
-        el.appendChild(p);
-      });
-      stage.appendChild(el);
-      frags.push({ el: el, spec: si, x: 0, y: 0, rot: 0, userMoved: false });
+    var markerGroup = document.createElement('div');
+    markerGroup.className = 'letter-markers';
+    markerGroup.setAttribute('role', 'group');
+    markerGroup.setAttribute('aria-label', '信笺片段，可逐段点亮');
+
+    LIGHTBOX_SPEC.forEach(function (spec, index) {
+      var marker = document.createElement('button');
+      var note = (spec.note || 'The birthday wish').replace('{D}', DAYS);
+      marker.type = 'button';
+      marker.className = 'letter-marker';
+      marker.setAttribute('aria-label', '第 ' + (index + 1) + ' 段：' + note);
+      marker.setAttribute('aria-pressed', 'false');
+      marker.style.transitionDelay = (index * 55) + 'ms';
+      marker.innerHTML = '<span class="letter-marker__halo" aria-hidden="true"></span><span class="letter-marker__number" aria-hidden="true">' + spec.no + '</span>';
+      marker.addEventListener('click', function () { selectLetter(index, true); });
+      markerGroup.appendChild(marker);
+      letterMarkers.push(marker);
     });
+    stage.appendChild(markerGroup);
 
-    var seal = document.createElement('span');
-    seal.className = 'seal-float';
-    seal.setAttribute('aria-hidden', 'true');
-    seal.textContent = '尧';
-    stage.appendChild(seal);
+    letterPanel = document.createElement('article');
+    letterPanel.className = 'letter-note';
+    letterPanel.setAttribute('aria-label', '信中的一段');
+
+    var copy = document.createElement('div');
+    copy.className = 'letter-note__copy';
+    copy.setAttribute('aria-live', 'polite');
+
+    var meta = document.createElement('div');
+    meta.className = 'letter-note__meta';
+    var label = document.createElement('span');
+    label.className = 'letter-note__label';
+    label.textContent = 'A PRIVATE LETTER';
+    letterCounter = document.createElement('span');
+    letterCounter.className = 'letter-note__counter';
+    meta.appendChild(label);
+    meta.appendChild(letterCounter);
+
+    letterTitle = document.createElement('h3');
+    letterTitle.className = 'letter-note__title';
+    letterPreview = document.createElement('p');
+    letterPreview.className = 'letter-note__excerpt';
+    copy.appendChild(meta);
+    copy.appendChild(letterTitle);
+    copy.appendChild(letterPreview);
+    letterPanel.appendChild(copy);
+
+    var actions = document.createElement('div');
+    actions.className = 'letter-actions';
+    var previous = document.createElement('button');
+    previous.type = 'button';
+    previous.className = 'letter-step';
+    previous.setAttribute('aria-label', '上一段');
+    previous.textContent = '‹';
+    previous.addEventListener('click', function () { selectLetter(activeLetter - 1, true); });
+
+    letterOpen = document.createElement('button');
+    letterOpen.type = 'button';
+    letterOpen.className = 'letter-open';
+    letterOpen.innerHTML = '读完整这一段 <span aria-hidden="true">↗</span>';
+    letterOpen.addEventListener('click', function () { showLbox(activeLetter); });
+
+    var next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'letter-step';
+    next.setAttribute('aria-label', '下一段');
+    next.textContent = '›';
+    next.addEventListener('click', function () { selectLetter(activeLetter + 1, true); });
+    actions.appendChild(previous);
+    actions.appendChild(letterOpen);
+    actions.appendChild(next);
+    letterPanel.appendChild(actions);
+    stage.appendChild(letterPanel);
 
     root.innerHTML = '';
     root.appendChild(stage);
     root.dataset.built = '1';
 
     layoutLetter();
-    bindFragments();
+    selectLetter(0, false);
+    window.addEventListener('resize', layoutLetter, { passive: true });
 
-    if (hasGsap && !reduce && letterMode === 'stack') {
-      frags.forEach(function (f) { gsap.set(f.el, { opacity: 0 }); });
-      var shown = false;
-      var show = function () { if (shown) return; shown = true; entrance(); };
-      var check = function () {
-        var r = root.getBoundingClientRect();
-        if (r.top < window.innerHeight * 0.66 && r.bottom > 0) show();
-      };
-      window.addEventListener('scroll', check, { passive: true });
-      if (lenis) lenis.on('scroll', check);
-      check();
-      if ('IntersectionObserver' in window) {
-        var io = new IntersectionObserver(function (es) {
-          es.forEach(function (e) { if (e.isIntersecting) { show(); io.disconnect(); } });
-        }, { threshold: 0.12 });
-        io.observe(root);
-      }
+    var shown = false;
+    function reveal() {
+      if (shown) return;
+      shown = true;
+      stage.classList.add('is-in');
     }
+    if ('IntersectionObserver' in window) {
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) { reveal(); observer.disconnect(); }
+        });
+      }, { threshold: 0.08 });
+      observer.observe(root);
+      if (inViewport(root)) reveal();
+    } else reveal();
+
     if (hasGsap) ScrollTrigger.refresh();
   }
 
@@ -653,133 +716,50 @@
     var root = letterSection;
     var stage = $('.letter-stage', root);
     if (!stage) return;
-    var vw = window.innerWidth;
-    var vh = window.innerHeight;
-    letterMode = (vw < 1000 || vh < 760 || reduce) ? 'flow' : 'stack';
+    var sw = stage.clientWidth || window.innerWidth;
+    var sh = stage.clientHeight || window.innerHeight;
+    letterMode = (sw < 1000 || sh < 760 || reduce) ? 'flow' : 'orbit';
     root.classList.toggle('flow', letterMode === 'flow');
 
-    if (letterMode === 'flow') {
-      frags.forEach(function (f) {
-        f.el.style.width = '';
-        f.el.style.transform = '';
-        f.el.style.zIndex = '';
-        if (hasGsap && !reduce) gsap.set(f.el, { clearProps: 'transform,opacity' });
-        else f.el.style.opacity = '';
-        f.x = f.y = f.rot = 0;
-      });
-      return;
+    var compact = sw <= 720;
+    var radiusX = compact
+      ? clamp(sw * 0.42, 96, 174)
+      : clamp(sw * 0.34, 270, 450);
+    var radiusY = compact
+      ? clamp(Math.min(sh * 0.32, sw * 0.6), 158, 206)
+      : clamp(sh * 0.32, 210, 305);
+
+    letterMarkers.forEach(function (marker, index) {
+      var angle = (Math.PI * 2 * index / letterMarkers.length) - Math.PI / 2;
+      var petalScale = compact && index % 2 ? 1.28 : 1;
+      var x = Math.round(Math.cos(angle) * radiusX * petalScale);
+      var y = Math.round(Math.sin(angle) * radiusY * petalScale);
+      marker.style.transform = 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px)';
+    });
+  }
+
+  function selectLetter(index, animate) {
+    if (!LIGHTBOX_SPEC.length || !letterPanel) return;
+    activeLetter = ((index % LIGHTBOX_SPEC.length) + LIGHTBOX_SPEC.length) % LIGHTBOX_SPEC.length;
+    var spec = LIGHTBOX_SPEC[activeLetter];
+    var title = (spec.note || 'The birthday wish · 一份生日祝福').replace('{D}', DAYS);
+    var text = specText(spec).join(' ');
+
+    letterMarkers.forEach(function (marker, i) {
+      var active = i === activeLetter;
+      marker.classList.toggle('is-active', active);
+      marker.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    letterCounter.textContent = String(activeLetter + 1).padStart(2, '0') + ' / ' + String(LIGHTBOX_SPEC.length).padStart(2, '0');
+    letterTitle.textContent = title;
+    letterPreview.textContent = previewText(text, 46);
+    letterOpen.setAttribute('aria-label', '阅读第 ' + (activeLetter + 1) + ' 段完整信笺');
+
+    letterPanel.classList.remove('is-changing');
+    if (animate) {
+      void letterPanel.offsetWidth;
+      letterPanel.classList.add('is-changing');
     }
-
-    var sh = stage.clientHeight || vh;
-    var sw = stage.clientWidth || vw;
-    var cols = 4;
-    var gapX = clamp(sw * 0.025, 20, 36);
-    var side = clamp(sw * 0.035, 28, 48);
-    var cardWidth = Math.min(300, (sw - side * 2 - gapX * (cols - 1)) / cols);
-    var rowHeights = [0, 0];
-
-    // 先用统一卡宽测量每行最高卡片，再把两行均匀放进可视区域。
-    frags.forEach(function (f, i) {
-      f.el.style.width = cardWidth + 'px';
-      var row = Math.floor(i / cols);
-      rowHeights[row] = Math.max(rowHeights[row], f.el.offsetHeight || 220);
-    });
-
-    var gapY = clamp(sh * 0.035, 20, 30);
-    var topLimit = -sh / 2 + clamp(sh * 0.11, 72, 96); // 给章节提示留出呼吸空间
-    var bottomLimit = sh / 2 - clamp(sh * 0.05, 28, 44);
-    var available = Math.max(0, bottomLimit - topLimit);
-    var rowsHeight = rowHeights[0] + rowHeights[1];
-    if (rowsHeight + gapY > available) gapY = Math.max(8, available - rowsHeight);
-    var spare = Math.max(0, available - rowsHeight - gapY);
-    var firstCenter = topLimit + spare / 2 + rowHeights[0] / 2;
-    var secondCenter = firstCenter + rowHeights[0] / 2 + gapY + rowHeights[1] / 2;
-
-    frags.forEach(function (f, i) {
-      var col = i % cols;
-      var row = Math.floor(i / cols);
-      var targetX = (col - (cols - 1) / 2) * (cardWidth + gapX);
-      var targetY = row === 0 ? firstCenter : secondCenter;
-      f.rot = CARD_ROTATIONS[i];
-      f.x = targetX; f.y = targetY;
-      if (hasGsap && !reduce) gsap.set(f.el, { xPercent: -50, yPercent: -50, x: targetX, y: targetY, rotation: f.rot, zIndex: i === CENTER_SPEC ? 6 : 2 + (i % 3) });
-      else { f.el.style.transform = 'translate(-50%,-50%) translate(' + targetX + 'px,' + targetY + 'px) rotate(' + f.rot + 'deg)'; }
-    });
-  }
-
-  function entrance() {
-    frags.forEach(function (f, i) {
-      gsap.fromTo(f.el,
-        { opacity: 0, scale: 0.88, xPercent: -50, yPercent: -50, y: f.y + 56, rotation: f.rot + (i % 2 ? 8 : -8) },
-        { opacity: 1, scale: 1, xPercent: -50, yPercent: -50, y: f.y, rotation: f.rot, duration: 1.15, ease: 'power3.out', delay: i * 0.075, overwrite: 'auto' });
-    });
-  }
-
-  function bindFragments() {
-    frags.forEach(function (f) {
-      var el = f.el;
-
-      el.addEventListener('click', function () {
-        if (dragSuppressClick) { dragSuppressClick = false; return; }
-        showLbox(f.spec);
-      });
-      el.addEventListener('keydown', function (e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); showLbox(f.spec); }
-      });
-
-      if (hasGsap && !reduce && fine) {
-        el.addEventListener('pointerenter', function () {
-          if (letterMode !== 'stack') return;
-          el.style.zIndex = 15;
-          gsap.to(el, { x: f.x, y: f.y - 8, scale: 1.045, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
-        });
-        el.addEventListener('pointerleave', function () {
-          if (letterMode !== 'stack') return;
-          el.style.zIndex = f.spec === CENTER_SPEC ? 6 : 2 + (f.spec % 3);
-          gsap.to(el, { x: f.x, y: f.y, scale: 1, duration: 0.45, ease: 'power3.out', overwrite: 'auto' });
-        });
-      }
-
-      // 拖动
-      el.addEventListener('pointerdown', function (e) {
-        if (letterMode !== 'stack' || reduce || !fine) return;
-        dragSuppressClick = false;
-        var sx = e.clientX, sy = e.clientY;
-        var ox = f.x, oy = f.y;
-        var moved = 0;
-        try { el.setPointerCapture(e.pointerId); } catch (err) {}
-        el.style.zIndex = 20;
-        if (lenis) lenis.stop();
-
-        function move(ev) {
-          var dx = ev.clientX - sx, dy = ev.clientY - sy;
-          moved = Math.max(moved, Math.abs(dx) + Math.abs(dy));
-          if (moved > 5) {
-            var stage = $('.letter-stage', letterSection);
-            var maxX = stage.clientWidth / 2 + 60, maxY = stage.clientHeight / 2 + 60;
-            f.x = clamp(ox + dx, -maxX, maxX);
-            f.y = clamp(oy + dy, -maxY, maxY);
-            gsap.set(el, { x: f.x, y: f.y });
-          }
-        }
-        function up() {
-          el.removeEventListener('pointermove', move);
-          el.removeEventListener('pointerup', up);
-          el.removeEventListener('pointercancel', up);
-          if (lenis) lenis.start();
-          if (moved > 6) {
-            dragSuppressClick = true;
-            f.userMoved = true;
-            var stage = $('.letter-stage', letterSection);
-            gsap.to(el, { rotation: f.rot + (Math.random() - 0.5) * 7, duration: 0.5, ease: 'power2.out', overwrite: 'auto' });
-          }
-          el.style.zIndex = f.spec === 4 ? 6 : 2 + (f.spec % 3);
-        }
-        el.addEventListener('pointermove', move);
-        el.addEventListener('pointerup', up);
-        el.addEventListener('pointercancel', up);
-      });
-    });
   }
 
   buildLetter();
