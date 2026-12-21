@@ -199,7 +199,7 @@
         var wished = cake.getAttribute('aria-pressed') !== 'true';
         cake.classList.toggle('is-wished', wished);
         cake.setAttribute('aria-pressed', wished ? 'true' : 'false');
-        cake.setAttribute('aria-label', wished ? '愿望已收到，再点一次重新许愿' : '点一下蛋糕，收下一场冬日雪花');
+        cake.setAttribute('aria-label', wished ? '愿望已收到，再点一次重新许愿' : '点一下蛋糕，许下生日愿望');
         var r = cake.getBoundingClientRect();
         burst(r.left + r.width / 2, r.top + r.height / 2);
       });
@@ -242,10 +242,13 @@
     var MAXV = 0.92;
     var FADE = 3;               // 播放 / 暂停的淡入淡出时长（秒）
     var blocked = false;        // 自动播放被策略拦截
+    var failed = false;         // 两次网络自愈后仍无法加载
     var unlockBound = false;
     var wantPlaying = true;     // 用户意图
     var pausing = false;        // 正在淡出等待暂停
     var pauseTimer = null;
+    var retried = 0;
+    var SRC0 = audio.getAttribute('src');
     var firstCandleBlown = false;
     var env = 0;                // 0..1 包络
     var envTarget = 0;
@@ -293,45 +296,95 @@
       if (Date.now() - rafAlive > 900) step((window.performance && performance.now) ? performance.now() : Date.now());
     }, 250);
 
+    function bufferedPercent() {
+      try {
+        var duration = audio.duration;
+        var ranges = audio.buffered;
+        if (!duration || !isFinite(duration) || !ranges || !ranges.length) return null;
+        return clamp(Math.round(ranges.end(ranges.length - 1) / duration * 100), 0, 99);
+      } catch (e) { return null; }
+    }
+
     function setState(s) {
       pill.classList.toggle('is-off', s === 'off');
       pill.classList.toggle('is-blocked', s === 'blocked');
-      pill.setAttribute('aria-pressed', s === 'on' ? 'true' : 'false');
-      pill.setAttribute('aria-label', (s === 'on' ? '暂停' : '播放') + '音乐《感官过载》');
-      if (stateEl) stateEl.textContent = s === 'on' ? '正在播放' : s === 'off' ? '已暂停' : '点我播放';
+      pill.classList.toggle('is-loading', s === 'loading');
+      pill.classList.toggle('is-ready', s === 'ready');
+      pill.classList.toggle('is-pausing', s === 'pausing');
+      pill.classList.toggle('is-error', s === 'error');
+      var pressed = s === 'on' || s === 'pausing' || ((s === 'loading' || s === 'ready') && wantPlaying);
+      pill.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+      var labels = {
+        on: '暂停音乐《感官过载》',
+        loading: '音乐正在加载，点按可暂停《感官过载》',
+        ready: '音乐已就绪，正在准备播放《感官过载》',
+        pausing: '音乐正在淡出，点按可恢复播放《感官过载》',
+        off: '播放音乐《感官过载》',
+        blocked: '点按以启用音乐《感官过载》',
+        error: '音乐加载失败，点按重试《感官过载》'
+      };
+      pill.setAttribute('aria-label', labels[s] || labels.loading);
+      if (!stateEl) return;
+      if (s === 'loading') {
+        var percent = bufferedPercent();
+        stateEl.textContent = percent === null ? '正在加载' : '加载中 ' + percent + '%';
+      } else {
+        stateEl.textContent = s === 'on' ? '正在播放' :
+          s === 'ready' ? '已就绪' :
+          s === 'pausing' ? '正在淡出' :
+          s === 'off' ? '已暂停' :
+          s === 'blocked' ? '点按启用' :
+          s === 'error' ? '加载失败 · 重试' : '正在加载';
+      }
     }
+    setState('loading');
 
     function startPlayback() {
       wantPlaying = true;
       pausing = false;
+      blocked = false;
+      failed = false;
       window.clearTimeout(pauseTimer);
       envTarget = 1;
       if (env < 0.06) env = 0.06;          // 起播就有声音，不用等淡入跑完
-      setState('on');
-      var pr;
-      try { pr = audio.play(); } catch (e) { pr = null; }
+      setState('loading');
+      var pr = null, playError = null;
+      try { pr = audio.play(); } catch (e) { playError = e; }
+      function onPlayRejected() {
+        if (!wantPlaying || pausing) return;
+        if (audio.error) { recover('play-error'); return; }
+        // 被自动播放策略拦截：保持安静，等第一次手势
+        blocked = true;
+        envTarget = 0; env = 0;
+        setState('blocked');
+        bindUnlock(true);
+      }
       if (pr && pr.then) {
         pr.then(function () {
+          if (!wantPlaying || pausing) { try { audio.pause(); } catch (e) {} return; }
           blocked = false;
+          failed = false;
           setState('on');
           bindUnlock(false);
-        }).catch(function () {
-          // 被自动播放策略拦截：保持安静，等第一次手势
-          blocked = true;
-          envTarget = 0; env = 0;
-          setState('blocked');
-          bindUnlock(true);
-        });
-      }
+        }).catch(onPlayRejected);
+      } else if (playError) onPlayRejected();
     }
 
     function fadePause() {
       wantPlaying = false;
-      pausing = true;
       envTarget = 0;
-      setState('off');
-      // 后台标签页 rAF 可能不跑：兜底定时器保证 3s 后一定停下
       window.clearTimeout(pauseTimer);
+      if (audio.paused) {
+        // 还在等缓冲时直接取消，不让一个挂起的 play() 继续启动音乐
+        pausing = false;
+        env = 0;
+        setState('off');
+        try { audio.pause(); } catch (e) {}
+        return;
+      }
+      pausing = true;
+      setState('pausing');
+      // 后台标签页 rAF 可能不跑：兜底定时器保证淡出后一定停下
       pauseTimer = window.setTimeout(function () {
         if (pausing) { pausing = false; env = 0; envTarget = 0; try { audio.pause(); } catch (e) {} }
       }, FADE * 1000 + 700);
@@ -357,13 +410,40 @@
     }
 
     pill.addEventListener('click', function () {
+      if (failed) { retryPlayback(); return; }
       if (blocked) { startPlayback(); return; }
-      if (!audio.paused && !pausing) fadePause();   // 正在播放 → 淡出暂停
-      else startPlayback();                          // 已暂停 / 淡出中 → 淡入恢复
+      if (wantPlaying && !pausing) fadePause();
+      else startPlayback();
     });
-    audio.addEventListener('play', function () { if (!pausing) setState('on'); });
+    audio.addEventListener('loadstart', function () {
+      if (wantPlaying && !blocked && !failed) setState('loading');
+    });
+    audio.addEventListener('progress', function () {
+      if (wantPlaying && !blocked && !failed && (audio.paused || audio.readyState < 3)) setState('loading');
+    });
+    audio.addEventListener('canplay', function () {
+      if (wantPlaying && audio.paused && !blocked && !failed) setState('ready');
+    });
+    audio.addEventListener('waiting', function () {
+      if (wantPlaying && !pausing && !blocked && !failed) setState('loading');
+    });
+    audio.addEventListener('stalled', function () {
+      if (wantPlaying && !blocked && !failed) setState('loading');
+    });
+    audio.addEventListener('play', function () {
+      if (wantPlaying && !pausing && !blocked && !failed) setState('loading');
+    });
+    audio.addEventListener('playing', function () {
+      if (!wantPlaying || pausing) return;
+      blocked = false;
+      failed = false;
+      retried = 0;
+      setState('on');
+      bindUnlock(false);
+    });
     audio.addEventListener('pause', function () {
       // 系统级暂停（来电、拔耳机、系统媒体面板）
+      if (failed) { setState('error'); return; }
       if (!pausing && !blocked) { env = 0; envTarget = 0; wantPlaying = false; setState('off'); }
     });
 
@@ -377,13 +457,34 @@
       } catch (e) {}
     }
 
-    /* 自愈：音频加载失败或长时间不动（缓存损坏 / SW 响应异常 / 网络抖动）时，
-       换一个带 nosw 参数的地址直连网络重试，最多两次 */
-    var retried = 0;
-    var SRC0 = audio.getAttribute('src');
+    /* 自愈：音频加载失败或长时间不动时，绕过 Service Worker 最多重试两次。 */
+    function failPlayback() {
+      failed = true;
+      blocked = false;
+      wantPlaying = false;
+      pausing = false;
+      env = 0;
+      envTarget = 0;
+      window.clearTimeout(pauseTimer);
+      try { audio.pause(); } catch (e) {}
+      bindUnlock(false);
+      setState('error');
+    }
+    function retryPlayback() {
+      if (!SRC0) { failPlayback(); return; }
+      failed = false;
+      blocked = false;
+      retried = 0;
+      wantPlaying = true;
+      pausing = false;
+      try { audio.src = SRC0; audio.load(); } catch (e) {}
+      startPlayback();
+    }
     function recover(why) {
-      if (retried >= 2 || !SRC0) return;
+      if (!SRC0 || retried >= 2) { failPlayback(); return; }
       retried += 1;
+      failed = false;
+      setState(wantPlaying ? 'loading' : 'off');
       var sep = SRC0.indexOf('?') === -1 ? '?' : '&';
       audio.src = SRC0 + sep + 'nosw=1&r=' + retried;
       try { audio.load(); } catch (e) {}
@@ -412,8 +513,8 @@
     window.setTimeout(kick, 250);
 
     window.__music = {
-      audio: audio, tryPlay: startPlayback, pause: fadePause,
-      get blocked() { return blocked; }, get env() { return env; },
+      audio: audio, tryPlay: startPlayback, pause: fadePause, retry: retryPlayback,
+      get blocked() { return blocked; }, get failed() { return failed; }, get env() { return env; },
       get pausing() { return pausing; }, get volWorks() { return volWorks; }, recover: recover, FADE: FADE
     };
   })();

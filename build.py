@@ -191,11 +191,11 @@ tpl = tpl.replace("</style>", '</style>\n<link rel="stylesheet" href="assets/app
 # ---------- 7. 固定 UI（音乐钮、侧栏导航） ----------
 fixed_ui = '''
   <!-- music control + mood nav -->
-  <button class="music-pill" id="musicPill" type="button" aria-label="音乐《感官过载》开关" aria-pressed="false">
+  <button class="music-pill is-loading" id="musicPill" type="button" aria-label="音乐正在加载《感官过载》" aria-pressed="true">
     <span class="mp-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     <span class="mp-text">背景音乐</span>
     <span class="mp-sep" aria-hidden="true"></span>
-    <span class="mp-state" id="mpState">点我播放</span>
+    <span class="mp-state" id="mpState">正在加载</span>
   </button>
   <nav class="moodbar" id="moodbar" aria-label="章节导航"></nav>
 '''
